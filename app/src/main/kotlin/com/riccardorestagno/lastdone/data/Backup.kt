@@ -16,6 +16,10 @@ import kotlinx.serialization.json.Json
 @Serializable
 private data class BackupFile(val app: String, val version: Int, val items: List<BackupItem>)
 
+/** The part of a backup of any version that tells whether this app can read the rest. */
+@Serializable
+private data class BackupHead(val app: String, val version: Int)
+
 @Serializable
 private data class BackupItem(
     val name: String,
@@ -24,6 +28,8 @@ private data class BackupItem(
     @Serializable(DayAsText::class) val due: LocalDate? = null,
     @Serializable(DayAsText::class) val created: LocalDate? = null,
     val history: List<@Serializable(DayAsText::class) LocalDate> = emptyList(),
+    /** The due date that the newest day of the history cleared, for undo. */
+    @Serializable(DayAsText::class) val dueBeforeReset: LocalDate? = null,
 )
 
 class BackupException(message: String) : Exception(message)
@@ -31,6 +37,7 @@ class BackupException(message: String) : Exception(message)
 object Backup {
     private const val APP = "last-done"
     private const val VERSION = 1
+    private const val NOT_A_BACKUP = "This isn't a Last Done backup."
 
     private val json = Json {
         prettyPrint = true
@@ -39,21 +46,21 @@ object Backup {
     }
 
     fun write(items: List<Item>): String = json.encodeToString(
-        BackupFile(APP, VERSION, items.map { BackupItem(it.name, it.note, it.repeat, it.due, it.created, it.resets) }),
+        BackupFile(APP, VERSION, items.map { BackupItem(it.name, it.note, it.repeat, it.due, it.created, it.resets, it.dueBeforeReset) }),
     )
 
     /** Throws a [BackupException] whose message can be shown. */
     fun read(text: String, today: LocalDate): List<Item> {
-        val file = try {
-            json.decodeFromString<BackupFile>(text)
-        } catch (_: SerializationException) {
-            throw BackupException("This isn't a Last Done backup.")
-        } catch (_: IllegalArgumentException) {
-            throw BackupException("This isn't a Last Done backup.")
-        }
-        if (file.app != APP) throw BackupException("This isn't a Last Done backup.")
-        if (file.version > VERSION) throw BackupException("This backup is from a newer version. Update the app first.")
-        return file.items.filter { it.name.isNotBlank() }.map { it.toItem(today) }
+        val head = decode<BackupHead>(text)
+        if (head.app != APP) throw BackupException(NOT_A_BACKUP)
+        if (head.version > VERSION) throw BackupException("This backup is from a newer version. Update the app first.")
+        return decode<BackupFile>(text).items.filter { it.name.isNotBlank() }.map { it.toItem(today) }
+    }
+
+    private inline fun <reified T> decode(text: String): T = try {
+        json.decodeFromString<T>(text)
+    } catch (_: IllegalArgumentException) {
+        throw BackupException(NOT_A_BACKUP)
     }
 
     private fun BackupItem.toItem(today: LocalDate): Item {
@@ -65,6 +72,7 @@ object Backup {
             due = due,
             created = created ?: days.lastOrNull() ?: today,
             resets = days,
+            dueBeforeReset = dueBeforeReset,
         )
     }
 }

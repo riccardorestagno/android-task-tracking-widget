@@ -114,10 +114,13 @@ fun ItemScreen(
     BackHandler(onBack = leave)
 
     fun save() = onSave { now ->
-        // A due date that was not touched here may be gone by now, by a reset on the widget.
-        val newDue = if (due == firstDue) now.due else due
-        val changed = now.copy(name = name.trim(), note = note.trim(), repeat = repeat.takeIf { isRepeating }, due = newDue)
-        if (item == null) changed.copy(resets = listOfNotNull(last)) else changed
+        val changed = now.copy(name = name.trim(), note = note.trim(), repeat = repeat.takeIf { isRepeating })
+        when {
+            item == null -> changed.copy(due = due, resets = listOfNotNull(last))
+            // A due date that was not touched here may be gone by now, by a reset on the widget.
+            due == firstDue -> changed
+            else -> changed.withDue(due)
+        }
     }
 
     Page(

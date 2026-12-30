@@ -1,6 +1,7 @@
 package com.riccardorestagno.lastdone.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -30,6 +31,7 @@ data class ItemRow(
     val due: LocalDate?,
     val created: LocalDate,
     val dueBeforeReset: LocalDate?,
+    val undone: LocalDate?,
 )
 
 /** One day on which an item was done. Together these are its history. */
@@ -52,7 +54,7 @@ interface ItemDao {
     fun watch(): Flow<List<ItemWithResets>>
 
     @Transaction
-    @Query("SELECT * FROM items")
+    @Query("SELECT * FROM items ORDER BY id")
     suspend fun all(): List<ItemWithResets>
 
     @Transaction
@@ -81,7 +83,7 @@ class Converters {
     fun fromDay(day: LocalDate?): Long? = day?.toEpochDay()
 }
 
-@Database(entities = [ItemRow::class, ResetRow::class], version = 1)
+@Database(entities = [ItemRow::class, ResetRow::class], version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun items(): ItemDao

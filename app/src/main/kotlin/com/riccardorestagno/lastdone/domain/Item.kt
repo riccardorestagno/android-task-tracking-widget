@@ -36,6 +36,8 @@ data class Item(
     val resets: List<LocalDate> = emptyList(),
     /** The hand-set due date that the newest reset cleared, so that undo can bring it back. */
     val dueBeforeReset: LocalDate? = null,
+    /** A reset that was taken back while a due date set after it stayed. Doing it again leaves that date alone. */
+    val undone: LocalDate? = null,
 ) {
     val last: LocalDate? get() = resets.firstOrNull()
 
@@ -49,22 +51,34 @@ data class Item(
 
     fun reset(today: LocalDate): Item = if (isDoneOn(today)) this else withReset(today)
 
-    fun undoReset(today: LocalDate): Item = if (isDoneOn(today)) withoutResets { !it.isBefore(today) } else this
+    /** Takes back one reset, the newest: after a flight west or with a wrong clock, more of them can be ahead of today. */
+    fun undoReset(today: LocalDate): Item = if (isDoneOn(today)) withoutReset(resets.first()) else this
 
     /** Adds a day to the history. When it is the newest one, it is the reset that a hand-set due date waited for. */
     fun withReset(day: LocalDate): Item = when {
         day in resets -> this
         last?.isAfter(day) == true -> copy(resets = (resets + day).sortedDescending())
-        else -> copy(resets = listOf(day) + resets, due = null, dueBeforeReset = due)
+        day == undone -> copy(resets = listOf(day) + resets, undone = null)
+        else -> copy(resets = listOf(day) + resets, due = null, dueBeforeReset = due, undone = null)
     }
 
-    fun withoutReset(day: LocalDate): Item = withoutResets { it == day }
-
-    private fun withoutResets(isGone: (LocalDate) -> Boolean): Item {
-        val left = resets.filterNot(isGone)
-        return if (left.firstOrNull() == last) copy(resets = left)
-        else copy(resets = left, due = due ?: dueBeforeReset, dueBeforeReset = null)
+    fun withoutReset(day: LocalDate): Item = when {
+        day != last -> copy(resets = resets - day)
+        due != null -> copy(resets = resets - day, dueBeforeReset = null, undone = day)
+        else -> copy(resets = resets - day, due = dueBeforeReset, dueBeforeReset = null)
     }
+
+    /** Joins a backup's history to this one. A newer reset in it has met a due date up to its day. */
+    fun withHistoryOf(backup: Item): Item {
+        val all = (resets + backup.resets).distinct().sortedDescending()
+        val newest = all.firstOrNull()
+        if (newest == last) return copy(resets = all)
+        val isMet = due?.isAfter(newest) == false
+        return copy(resets = all, due = due.takeUnless { isMet }, dueBeforeReset = due.takeIf { isMet }, undone = null)
+    }
+
+    /** Sets a due date by hand, or none. */
+    fun withDue(day: LocalDate?): Item = copy(due = day, undone = null)
 
     /** How much of the time from the last reset to the due date has passed, 0 to 1. Null when it is only tracked. */
     fun progress(today: LocalDate): Float? {

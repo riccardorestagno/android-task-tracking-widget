@@ -42,20 +42,26 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
     }
 
     /**
-     * Adds a backup to what is here. An item whose name is here already keeps its settings and gains the
-     * backup's history, so importing the same file twice changes nothing.
+     * Adds a backup to what is here. An item that is here already keeps its settings and gains the backup's
+     * history, so importing the same file twice changes nothing.
      */
     suspend fun merge(backup: List<Item>) {
         db.withTransaction {
-            val byName = all().associateBy { it.name.lowercase() }.toMutableMap()
-            for (item in backup) {
-                val key = item.name.lowercase()
-                val here = byName[key]
-                val merged = here?.copy(resets = (here.resets + item.resets).distinct().sortedDescending()) ?: item.copy(id = 0)
-                byName[key] = merged.copy(id = write(merged))
-            }
+            for ((item, here) in backup.zip(sameItems(backup, all()))) write(here?.withHistoryOf(item) ?: item.copy(id = 0))
         }
         onChange()
+    }
+
+    /**
+     * For each item of a backup the one here that it is, or null. That is one with its name which no other item
+     * of the backup is: two "Change filter" stay two. Among several, the note tells them apart.
+     */
+    private fun sameItems(backup: List<Item>, here: List<Item>): List<Item?> {
+        val left = here.toMutableList()
+        fun take(isSame: (Item) -> Boolean) = left.find(isSame)?.also(left::remove)
+        fun Item.isNamed(other: Item) = name.equals(other.name, ignoreCase = true)
+        val withNote = backup.map { item -> take { it.isNamed(item) && it.note == item.note } }
+        return backup.zip(withNote) { item, found -> found ?: take { it.isNamed(item) } }
     }
 
     private suspend fun write(item: Item): Long {
@@ -67,7 +73,7 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
     }
 }
 
-private fun Item.toRow() = ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset)
+private fun Item.toRow() = ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset, undone)
 
 private fun ItemWithResets.toItem() = Item(
     id = item.id,
@@ -78,4 +84,5 @@ private fun ItemWithResets.toItem() = Item(
     created = item.created,
     resets = resets.map { it.day }.sortedDescending(),
     dueBeforeReset = item.dueBeforeReset,
+    undone = item.undone,
 )
