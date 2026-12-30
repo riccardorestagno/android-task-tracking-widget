@@ -83,7 +83,7 @@ data class Item(
 
 /**
  * What is due soonest comes first, then what is only tracked, the longest ago first.
- * An item reset today keeps its place until tomorrow, so a tap never moves the row under the finger.
+ * An item reset today keeps its place until tomorrow, so that it is easy to find again, to undo it.
  */
 fun List<Item>.inOrder(today: LocalDate): List<Item> =
     map { it to it.undoReset(today) }

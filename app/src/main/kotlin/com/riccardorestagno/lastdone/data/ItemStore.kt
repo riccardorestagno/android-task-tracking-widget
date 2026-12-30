@@ -3,7 +3,6 @@ package com.riccardorestagno.lastdone.data
 import androidx.room.withTransaction
 import com.riccardorestagno.lastdone.domain.Item
 import com.riccardorestagno.lastdone.domain.Repeat
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -21,7 +20,7 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
     suspend fun add(item: Item): Long = db.withTransaction { write(item.copy(id = 0)) }.also { onChange() }
 
     /**
-     * Changes an item as it is now, not as a screen last saw it: the widget may have reset it in the meantime.
+     * Changes an item as it is now, not as a screen last saw it: something else may have changed it in the meantime.
      * Does nothing when the item is gone.
      */
     suspend fun change(id: Long, edit: (Item) -> Item) {
@@ -32,9 +31,6 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
         }
         onChange()
     }
-
-    suspend fun setDone(id: Long, isDone: Boolean, today: LocalDate) =
-        change(id) { if (isDone) it.reset(today) else it.undoReset(today) }
 
     suspend fun delete(id: Long) {
         dao.delete(id)

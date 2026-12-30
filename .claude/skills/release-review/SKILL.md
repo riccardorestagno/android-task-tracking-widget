@@ -57,7 +57,7 @@ Read `decided.md`, beside this file, then the diff (`git diff origin/main...orig
 ### What to check
 - **What is kept on the phone.** A table or column that changed (`data/AppDatabase.kt`) needs a higher `version`, a migration, and a new file in `app/schemas/`; a file already released there never changes. Without the migration the app stops as it opens. `fallbackToDestructiveMigration` deletes everything: never. Names that are stored can't be renamed: `RepeatUnit`, `Shown`, the keys in `ReminderStore` and `LookStore`, the fields of `WidgetLook` and `BackupFile`. A new field of either needs a default.
 - **Backups.** A file of every earlier version is still read, and importing never removes anything. A higher `Backup.VERSION` has to come with the code that reads the one before.
-- **History.** Every write goes through `ItemStore.change`, on the item as it is now: a page that saves what it once read loses a reset made on the widget meanwhile. Undo brings back exactly what was there.
+- **History.** Every write goes through `ItemStore.change`, on the item as it is now: a page that saves what it once read loses a change made elsewhere meanwhile. Undo brings back exactly what was there.
 - **Installing over the version before.** The same `applicationId` and signing key, a higher `versionCode`, and no higher `minSdk` without saying so. A widget's class (`LastDoneWidget`, `FullPageWidget`) that is renamed or moved disappears from every Home screen.
 - **The widget.** Only views that a launcher can draw, everything under 1 MB in one message, right in the smallest size and on a whole page, and on the oldest Android it supports. A tap says what it does with the item that was tapped, not the one before.
 - **Days and clocks.** Midnight, a new time zone, a day of 23 or 25 hours, February 29, an app left open overnight, a phone that was off when the reminder was due.
@@ -87,7 +87,7 @@ PICTURES=1 ./gradlew lintRelease testDebugUnitTest assembleRelease
 Look at `app/build/pictures`: every size, every preset and the screens. A test can pass on a widget that looks wrong. A failing test or build is a **Critical** finding.
 
 ### On a phone
-The tests draw the widget without a launcher, and launchers differ. When the widget, the manifest or the alarms changed, list for the user what to try on their phone before merging, in a few steps: install over the version they have, check that the items are there, resize the widget, tap a ring.
+The tests draw the widget without a launcher, and launchers differ. When the widget, the manifest or the alarms changed, list for the user what to try on their phone before merging, in a few steps: install over the version they have, check that the items are there, look at both widgets in the launcher's picker, resize the widget, tap an item and then **Open**, mark it done and go back.
 
 **If a check can't run, say which and why. Don't call it passing.**
 

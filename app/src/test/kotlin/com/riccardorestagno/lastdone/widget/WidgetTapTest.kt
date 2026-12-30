@@ -65,7 +65,7 @@ class WidgetTapTest {
         runBlocking { app.widgets.resize(tapped) }
         assertEquals("a launcher can report a size after a tap", listOf("Water plant"), openRows(tapped))
 
-        runBlocking { app.store.setDone(plant, true, LocalDate.now()) }
+        runBlocking { app.store.change(plant) { it.reset(LocalDate.now()) } }
         assertEquals(emptyList<String>(), openRows(tapped))
     }
 
