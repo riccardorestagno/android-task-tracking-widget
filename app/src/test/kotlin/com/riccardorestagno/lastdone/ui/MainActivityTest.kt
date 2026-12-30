@@ -1,6 +1,7 @@
 package com.riccardorestagno.lastdone.ui
 
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -14,12 +15,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.riccardorestagno.lastdone.app
 import com.riccardorestagno.lastdone.context
 import com.riccardorestagno.lastdone.domain.Item
+import java.time.Duration
 import java.time.LocalDate
+import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The whole app, from a tap on the widget to the database. */
@@ -93,5 +97,23 @@ class MainActivityTest {
     @Test
     fun `an item that is gone leads to the list`() {
         ActivityScenario.launch<MainActivity>(MainActivity.intent(context, itemId = 99)).use { waitFor("Add the first one") }
+    }
+
+    /** Between these two time zones it is never the same day, which stands in for midnight. */
+    @Test
+    fun `an open app moves on to the next day by itself`() {
+        val zone = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT+12"))
+            runBlocking { store.add(Item(name = "Haircut", created = LocalDate.now(), resets = listOf(LocalDate.now()))) }
+            ActivityScenario.launch<MainActivity>(MainActivity.intent(context)).use {
+                waitFor("Today")
+                TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+                compose.onNodeWithText("Today").assertDoesNotExist()
+            }
+        } finally {
+            TimeZone.setDefault(zone)
+        }
     }
 }

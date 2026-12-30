@@ -13,8 +13,16 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.riccardorestagno.lastdone.alarms.nextTimeAt
 import com.riccardorestagno.lastdone.app
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -25,6 +33,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         route = savedInstanceState?.getString(ROUTE) ?: intent.route() ?: LIST
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { keepToday() } }
         setContent {
             AppTheme {
                 val items by app.store.items.collectAsState(initial = null)
@@ -48,10 +57,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The app can stay open past midnight. */
-    override fun onResume() {
-        super.onResume()
-        today = LocalDate.now()
+    /** The app can stay on the screen past midnight, or while the phone changes to another time zone. */
+    private suspend fun keepToday() {
+        while (true) {
+            today = LocalDate.now()
+            val now = ZonedDateTime.now()
+            delay(Duration.between(now, now.nextTimeAt(LocalTime.MIDNIGHT)).toMillis().coerceIn(1, 60_000))
+        }
     }
 
     /** The app's icon has no page in it: it comes back to the one that was open. */
