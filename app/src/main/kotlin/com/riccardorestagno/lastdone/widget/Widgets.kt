@@ -35,12 +35,15 @@ class Widgets(private val context: Context, private val store: ItemStore, privat
 
     fun ids(): IntArray = providers().flatMap { manager.getAppWidgetIds(it).asList() }.toIntArray()
 
-    /** One at a time, so that a slower drawing never puts older items over newer ones. */
-    suspend fun refresh(ids: IntArray = ids()): Unit = drawing.withLock {
+    /**
+     * One at a time, so that a slower drawing never puts older items over newer ones. The details of [openItem]
+     * show until the widget is drawn again: a change to an item, the next hour or a new day closes them.
+     */
+    suspend fun refresh(ids: IntArray = ids(), openItem: Long? = null): Unit = drawing.withLock {
         val items = if (ids.isEmpty()) emptyList() else store.all()
         for (id in ids) {
             looks.settle(id)
-            manager.updateAppWidget(id, WidgetViews(context, looks[id], size(id)).build(items, LocalDate.now()))
+            manager.updateAppWidget(id, WidgetViews(context, looks[id], size(id), id).build(items, LocalDate.now(), openItem))
         }
     }
 

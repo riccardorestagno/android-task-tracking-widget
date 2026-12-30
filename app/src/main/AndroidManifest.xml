@@ -39,7 +39,7 @@
             </intent-filter>
         </activity>
 
-        <!-- A task of its own, so that a tap on a ring doesn't bring the app to the front. -->
+        <!-- A task of its own, so that a tap on a row doesn't bring the app to the front. -->
         <activity
             android:name=".widget.WidgetTapActivity"
             android:excludeFromRecents="true"
@@ -49,7 +49,7 @@
             android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver
-            android:name=".widget.WidgetTap$DoneReceiver"
+            android:name=".widget.WidgetTap$DetailsReceiver"
             android:exported="false" />
 
         <receiver

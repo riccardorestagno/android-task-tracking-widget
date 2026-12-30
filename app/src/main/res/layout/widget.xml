@@ -6,17 +6,16 @@
     android:layout_height="match_parent"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:paddingTop="8dp"
-    tools:background="#03642B">
+    tools:background="#1A1C1D">
 
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="56dp"
+        android:minHeight="60dp"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
+        android:paddingStart="20dp"
         android:paddingEnd="8dp">
 
         <TextView
@@ -25,36 +24,20 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="sans-serif"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:maxLines="1"
             android:minHeight="48dp"
-            android:textStyle="bold"
             tools:text="3 due" />
 
-        <FrameLayout
+        <ImageView
             android:id="@+id/add"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/add">
-
-            <ImageView
-                android:id="@+id/add_disc"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/disc" />
-
-            <ImageView
-                android:id="@+id/add_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_add" />
-        </FrameLayout>
+            android:contentDescription="@string/add"
+            android:scaleType="center"
+            android:src="@drawable/ic_add" />
     </LinearLayout>
 
     <FrameLayout
@@ -69,7 +52,7 @@
             android:clipToPadding="false"
             android:divider="@null"
             android:dividerHeight="0dp"
-            android:paddingBottom="8dp"
+            android:paddingBottom="6dp"
             android:scrollbars="none" />
 
         <TextView
