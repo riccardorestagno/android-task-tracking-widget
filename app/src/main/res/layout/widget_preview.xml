@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the launcher's widget picker shows, with made-up items. -->
+<!-- What the launcher's widget picker shows, with made-up items. A launcher refuses a plain View, so the lines are pictures. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
@@ -19,11 +19,12 @@
         android:textColor="@color/graphite_text"
         android:textSize="17sp" />
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="#28EDEEEE" />
+        android:background="#28EDEEEE"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -49,11 +50,12 @@
             android:textSize="15sp" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="#28EDEEEE" />
+        android:background="#28EDEEEE"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -79,11 +81,12 @@
             android:textSize="15sp" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="#28EDEEEE" />
+        android:background="#28EDEEEE"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"

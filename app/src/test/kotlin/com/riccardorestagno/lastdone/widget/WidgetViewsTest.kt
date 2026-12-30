@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.Parcel
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
 import android.widget.TextView
@@ -82,7 +83,7 @@ class WidgetViewsTest {
     }
 
     /** Paints it over a made-up wallpaper. With PICTURES=1 the picture is kept in app/build/pictures. */
-    private fun AppWidgetHostView.paint(name: String): Bitmap = createBitmap(width, height).also { picture ->
+    private fun View.paint(name: String): Bitmap = createBitmap(width, height).also { picture ->
         val canvas = Canvas(picture)
         val wallpaper = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), 0xFF3B5B8C.toInt(), 0xFFB46A55.toInt(), Shader.TileMode.CLAMP)
         canvas.drawPaint(Paint().apply { shader = wallpaper })
@@ -230,6 +231,19 @@ class WidgetViewsTest {
         assertTrue(host.findViewById<View>(R.id.empty).isVisible)
         assertEquals("Tap to add the first thing", host.words(R.id.empty))
         assertEquals("Nothing due", show(WidgetLook(shown = Shown.DUE), items = items.filter { it.isOnlyTracked }).words(R.id.empty))
+    }
+
+    /** A launcher refuses a whole layout over one view that it doesn't allow, such as a plain View. */
+    @Test
+    fun `the pictures for the picker and while loading can be drawn by a launcher`() {
+        for ((name, layout) in listOf("picker" to R.layout.widget_preview, "loading" to R.layout.widget_loading)) {
+            val room = FrameLayout(context)
+            room.addView(RemoteViews(context.packageName, layout).apply(context, room))
+            val (width, height) = listOf(300, 220).map { (it * context.resources.displayMetrics.density).toInt() }
+            room.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            room.layout(0, 0, width, height)
+            room.paint(name)
+        }
     }
 
     @Test
