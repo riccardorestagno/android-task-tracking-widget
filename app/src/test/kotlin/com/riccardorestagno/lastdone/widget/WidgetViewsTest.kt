@@ -191,7 +191,8 @@ class WidgetViewsTest {
     /** All of it goes to the launcher in one message, and Android drops one that nears 1 MB. */
     @Test
     fun `a very long list stays small enough to send`() {
-        val many = (1L..500L).map { item(it, "A rather long name for something to do, number $it", Repeat(2, RepeatUnit.WEEK), it % 40, note = "And a note") }
+        val page = "A whole page that was pasted. ".repeat(1_000)
+        val many = (1L..500L).map { item(it, page, Repeat(2, RepeatUnit.WEEK), it % 40, note = page) }
         val parcel = Parcel.obtain()
         WidgetViews(context, WidgetLook(), size = null).build(many, today).writeToParcel(parcel, 0)
         assertTrue("${parcel.dataSize()} bytes", parcel.dataSize() < 500_000)

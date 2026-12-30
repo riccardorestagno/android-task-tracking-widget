@@ -63,7 +63,9 @@ class WidgetViews(private val context: Context, private val look: WidgetLook, si
         val isDue = item.isDue(today)
         val progress = item.progress(today)
 
-        text(R.id.name, item.name, 15, colors.text)
+        val name = item.name.take(MOST_LETTERS)
+
+        text(R.id.name, name, 15, colors.text)
         text(R.id.since, item.sinceWords(today), 15, colors.text)
         setViewVisibility(R.id.since, if (isTiny) View.GONE else View.VISIBLE)
 
@@ -74,14 +76,14 @@ class WidgetViews(private val context: Context, private val look: WidgetLook, si
 
         setViewVisibility(R.id.details, if (look.hasDetails || isTiny) View.VISIBLE else View.GONE)
         text(R.id.due, if (isTiny) item.sinceWords(today) else item.whenWords(today), 13, if (isDue) colors.accent else colors.softText)
-        text(R.id.extra, item.note.ifEmpty { item.repeat?.words().orEmpty() }, 13, colors.softText)
+        text(R.id.extra, item.note.take(MOST_LETTERS).ifEmpty { item.repeat?.words().orEmpty() }, 13, colors.softText)
         setViewVisibility(R.id.extra, if (width < 250) View.GONE else View.VISIBLE)
 
         setImageViewResource(R.id.ring, if (isDone) R.drawable.disc else R.drawable.ring)
         setInt(R.id.ring, "setColorFilter", if (isDone) colors.accent else colors.softText)
         setViewVisibility(R.id.check, if (isDone) View.VISIBLE else View.GONE)
         setInt(R.id.check, "setColorFilter", colors.onAccent)
-        setContentDescription(R.id.tick, if (isDone) "Undo ${item.name}" else "Mark ${item.name} as done today")
+        setContentDescription(R.id.tick, if (isDone) "Undo $name" else "Mark $name as done today")
 
         setOnClickFillInIntent(R.id.row, WidgetTap.item(item.id))
         setOnClickFillInIntent(R.id.tick, WidgetTap.done(item.id, !isDone))
@@ -99,6 +101,9 @@ class WidgetViews(private val context: Context, private val look: WidgetLook, si
     private companion object {
         /** What reaches the launcher in one go is limited to about 1 MB. The app itself lists everything. */
         const val MOST_ROWS = 100
+
+        /** Of a name or a note, more than the lines that are shown can hold. A pasted page would fill the message. */
+        const val MOST_LETTERS = 150
     }
 }
 

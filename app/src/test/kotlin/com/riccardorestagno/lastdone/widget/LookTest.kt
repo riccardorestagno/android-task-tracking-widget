@@ -1,5 +1,6 @@
 package com.riccardorestagno.lastdone.widget
 
+import android.content.Context
 import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -66,5 +67,13 @@ class LookTest {
         looks[8] = WidgetLook()
         looks.remove(intArrayOf(7))
         assertEquals(WidgetLook(), looks[7])
+    }
+
+    /** The defaults can be others in a later version. */
+    @Test
+    fun `a look is kept whole, also where it is the default`() {
+        looks[1] = WidgetLook()
+        val kept = context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE).getString("1", null)!!
+        for (part in listOf("background", "text", "accent", "opacity", "corners", "textSize", "shown", "hasHeader")) assertTrue(part, "\"$part\":" in kept)
     }
 }
