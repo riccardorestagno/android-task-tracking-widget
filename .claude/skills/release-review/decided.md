@@ -6,7 +6,7 @@ Report one of these only if something new changes the decision, and say what.
 - **The release isn't minified.** It makes the app about 26 MB, and nothing in it is stripped or renamed that only a phone would show to be missing.
 - **The widget is made of XML layouts, not Compose.** Launchers draw only a few kinds of views.
 - **The reminder can come up to an hour late.** An exact alarm needs a permission that people have to grant by hand, and nothing here is due to the minute.
-- **The details that are open in a widget close when it is drawn again**: after a change to an item, a new look, a resize, midnight or the hourly redraw. Nothing keeps which item was open.
+- **The details that are open in a widget close when it is drawn again**: after a change to an item, a new look, midnight or the hourly redraw. Only a resize keeps them.
 
 ## Left for later
 

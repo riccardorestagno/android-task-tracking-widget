@@ -47,7 +47,7 @@ object WidgetTap {
 
     class DetailsReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = runInBackground(context) {
-            context.app.widgets.refresh(intArrayOf(intent.getIntExtra(WIDGET, 0)), openItem = intent.getLongExtra(ITEM, 0))
+            context.app.widgets.open(intent.getIntExtra(WIDGET, 0), intent.getLongExtra(ITEM, 0).takeIf { it != 0L })
         }
     }
 }

@@ -44,7 +44,7 @@ class WidgetTapTest {
     }
 
     @Test
-    fun `the details show in the widget that was tapped, until it is drawn again`() {
+    fun `the details show in the widget that was tapped, until something changes`() {
         val manager = shadowOf(AppWidgetManager.getInstance(context))
         val (tapped, other) = List(2) { manager.createWidget(LastDoneWidget::class.java, R.layout.widget) }
         // Android fills the list only of a widget that hangs in a launcher.
@@ -57,10 +57,13 @@ class WidgetTapTest {
 
         runBlocking {
             app.widgets.refresh()
-            app.widgets.refresh(intArrayOf(tapped), openItem = plant)
+            app.widgets.open(tapped, plant)
         }
         assertEquals(listOf("Water plant"), openRows(tapped))
         assertEquals(emptyList<String>(), openRows(other))
+
+        runBlocking { app.widgets.resize(tapped) }
+        assertEquals("a launcher can report a size after a tap", listOf("Water plant"), openRows(tapped))
 
         runBlocking { app.store.setDone(plant, true, LocalDate.now()) }
         assertEquals(emptyList<String>(), openRows(tapped))
