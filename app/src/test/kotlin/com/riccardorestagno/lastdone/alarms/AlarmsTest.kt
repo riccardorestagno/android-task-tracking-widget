@@ -11,6 +11,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -40,13 +42,10 @@ class AlarmsTest {
         Alarms(context, reminders).schedule(now)
         assertEquals(listOf(midnight), alarms())
 
-        reminders.isOn = true
-        reminders.time = LocalTime.of(18, 30)
-        Alarms(context, reminders).schedule(now)
+        Alarms(context, reminders).setReminder(true, LocalTime.of(18, 30), now)
         assertEquals(listOf(now.withHour(18).withMinute(30).toInstant().toEpochMilli(), midnight), alarms())
 
-        reminders.isOn = false
-        Alarms(context, reminders).schedule(now)
+        Alarms(context, reminders).setReminder(false, LocalTime.of(18, 30), now)
         assertEquals(listOf(midnight), alarms())
     }
 
@@ -64,5 +63,40 @@ class AlarmsTest {
         Notifications.showDue(context, listOf(tracked, due(2, "Dentist", today), due(3, "Water plant", today.minusDays(2))), today)
         assertEquals("2 due", notifications().single().extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Water plant, Dentist", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+    }
+
+    @Test
+    fun `a reminder that was missed comes at once, and only once`() {
+        val reminders = ReminderStore(context)
+        val alarms = Alarms(context, reminders)
+        fun at(time: ZonedDateTime) = time.toInstant().toEpochMilli()
+        fun next(time: ZonedDateTime) = alarms.schedule(time).let { alarms().first() }
+        val nine = now.withHour(9)
+
+        alarms.setReminder(true, LocalTime.of(9, 0), now)
+        assertEquals("turned on at 10, so from tomorrow", at(nine.plusDays(1)), alarms().last())
+        assertFalse(alarms.takeReminder(now))
+
+        val late = nine.plusDays(1).plusMinutes(20)
+        assertEquals("the phone was off, or the app started before the alarm came", at(late), next(late))
+        assertTrue(alarms.takeReminder(late))
+        assertFalse("a second alarm", alarms.takeReminder(late))
+        assertEquals(at(nine.plusDays(2)), alarms.schedule(late).let { alarms().last() })
+
+        val days = nine.plusDays(6).minusHours(2)
+        assertEquals("off for days", at(days), next(days))
+        assertTrue(alarms.takeReminder(days))
+        assertTrue("and that day's own", alarms.takeReminder(days.plusHours(2)))
+
+        alarms.setReminder(false, LocalTime.of(9, 0), days)
+        assertFalse(alarms.takeReminder(days.plusDays(1).plusHours(2)))
+    }
+
+    @Test
+    fun `blocked notifications are seen`() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        assertTrue(Notifications.areAllowed(context))
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertFalse(Notifications.areAllowed(context))
     }
 }

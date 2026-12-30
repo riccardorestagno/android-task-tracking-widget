@@ -16,7 +16,12 @@ object Notifications {
     private const val CHANNEL = "due"
     private const val ID = 1
 
-    /** One notification for everything that is due, or none. Without the permission the phone drops it. */
+    /** Whether the phone's settings let the reminder through. */
+    fun areAllowed(context: Context): Boolean = context.getSystemService(NotificationManager::class.java).run {
+        areNotificationsEnabled() && getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** One notification for everything that is due, or none. */
     fun showDue(context: Context, items: List<Item>, today: LocalDate) {
         val due = items.filter { it.isDue(today) }.inOrder(today)
         val manager = context.getSystemService(NotificationManager::class.java)
