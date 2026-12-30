@@ -58,6 +58,7 @@ fun SettingsScreen(items: List<Item>, today: LocalDate, onBack: () -> Unit) {
             WidgetSection(snackbar)
             ReminderSection(snackbar)
             BackupSection(items, today, snackbar)
+            UpdateSection()
         }
     }
 }
@@ -177,7 +178,26 @@ private fun BackupSection(items: List<Item>, today: LocalDate, snackbar: Snackba
         // Some file apps don't know what a .json file is and would show it greyed out.
         OutlinedButton({ open { import.launch(arrayOf("*/*")) } }) { Text("Import") }
     }
-    SoftText("Importing adds to what is here. Nothing is removed.", Modifier.padding(bottom = 24.dp))
+    SoftText("Importing adds to what is here. Nothing is removed.")
+}
+
+@Composable
+private fun UpdateSection() {
+    val updates = LocalContext.current.app.updates
+    var isOn by remember { mutableStateOf(updates.isOn) }
+
+    SectionTitle("Updates")
+    SwitchLine(
+        "Update by itself",
+        isOn,
+        {
+            isOn = it
+            updates.isOn = it
+        },
+        Modifier.padding(bottom = 24.dp),
+        about = "Looks on GitHub for a new version when you open the app. This is version ${updates.installed}.",
+    )
+    updates.refused?.let { Text("Version $it could not be installed over this one.", Modifier.padding(bottom = 24.dp)) }
 }
 
 /** Writes a backup, and returns what to tell. */

@@ -25,6 +25,8 @@ import com.riccardorestagno.lastdone.context
 import com.riccardorestagno.lastdone.domain.Item
 import com.riccardorestagno.lastdone.domain.Repeat
 import com.riccardorestagno.lastdone.domain.RepeatUnit
+import com.riccardorestagno.lastdone.update.Update
+import com.riccardorestagno.lastdone.update.Version
 import com.riccardorestagno.lastdone.widget.Preset
 import com.riccardorestagno.lastdone.widget.WidgetLook
 import java.io.File
@@ -222,5 +224,25 @@ class ScreensTest {
         compose.setContent { AppTheme { SettingsScreen(listOf(plant), today, onBack = {}) } }
         compose.onNodeWithText("Notifications are blocked in the phone's settings").assertIsDisplayed()
         compose.onNode(hasText("Tell me what's due")).assertIsOff()
+    }
+
+    @Test
+    fun `an update that is ready can be installed from the list`() {
+        var isTapped = false
+        compose.setContent {
+            AppTheme { ListScreen(listOf(plant), today, {}, {}, {}, { _, _ -> }, Update(Version(1, 3, 0)), { isTapped = true }) }
+        }
+        picture("update")
+        compose.onNodeWithText("Version 1.3.0 is ready").assertIsDisplayed()
+        tap("Update")
+        assertTrue(isTapped)
+    }
+
+    @Test
+    fun `while it installs there is nothing to type into`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { AppTheme { InstallingScreen(Update(Version(1, 3, 0), isInstalling = true)) } }
+        compose.onNodeWithText("Installing version 1.3.0").assertIsDisplayed()
+        picture("installing")
     }
 }
