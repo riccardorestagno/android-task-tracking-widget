@@ -1,33 +1,70 @@
-# Android task tracking widget
+# Last Done
 
-A Home screen widget that tracks the last time you did things, and when each is due next.
+An Android app and Home screen widget that tracks the last time you did things, and when each is due next.
 
-- The list puts what is due first. Each item has a bar that fills from the last time to the due date.
-- Tap the ring to mark an item done today, and again to undo it.
-- Tap an item to change its due date, how often it repeats and when it was last done, to rename or delete it, or to see its history.
-- Tap + to add an item in plain words: `Water plant, every 2 weeks, last Dec 3`, `Dentist due Jan 15`, `Fertilize plant every 3 months (0.5ml/4L of water)`.
-- Each reset is kept in the item's history, with the time between them.
+- **Track or repeat.** An item can only show the time since you last did it. Turn on *Repeat*, or set a due date, for the ones that have to be done in time.
+- **Tap the ring** to mark an item done today, and again to undo it. Tap an item to edit or delete it, and **+** to add one.
+- **History.** Every reset is kept, with the time between them. You can add a day that you forgot and remove a wrong one.
+- **Widgets of any size,** up to the whole page of the Home screen. Each has its own look: background, text and accent colors, transparency, corners, text size, which items it lists and which details it shows.
+- **Reminders.** One notification a day, only when something is due, at the time you choose. They are off until you turn them on in Settings.
+- **Your data stays on your phone.** No account, and the app has no internet permission. *Settings → Export* writes a backup file with every item and its whole history, and *Import* adds one to what is there. Android's own backup covers it too, if your phone has that on.
 
-## What it is
+It needs Android 12 or later.
 
-The widget runs inside the [Claude app](https://claude.ai) on Android 12 or later, which draws it and keeps its data on the phone. It isn't a standalone app, so there is no APK to build here.
+## Install
+
+1. On your phone, open the [latest release](https://github.com/riccardorestagno/android-task-tracking-widget/releases/latest) and download the `.apk` file.
+2. Open it. The first time, Android asks you to allow installs from your browser.
+3. Open **Last Done** and tap **Settings → Add a full page**. Or touch and hold the Home screen, tap **Widgets** and find Last Done.
+
+An update installs over the old version and keeps your data.
+
+**A full page:** Android keeps the status bar and the row of apps at the bottom, so a widget can cover everything between them. It needs an empty page. If a strip stays free, touch and hold the widget and drag its edges. **To change its look,** touch and hold it and tap its settings, or open *Settings* in the app.
+
+## The code
+
+Kotlin, with Jetpack Compose for the screens, `RemoteViews` for the widget and Room (SQLite) for the data.
 
 ```
-widget/widget.js      the widget: its state, actions and layout for each size
-widget/widget.json    its name, text input and how it stays up to date
-test/                 tests of the actions, dates, typed words and history
+app/src/main/kotlin/com/riccardorestagno/lastdone/
+  App.kt            the one copy of everything that the parts share
+  domain/           Item: resets, undo, due dates, order. Words: "3w 2d", "Due tomorrow". No Android in here
+  data/             the database, ItemStore (every read and write), the backup file
+  widget/           WidgetLook (colors and choices), WidgetViews (draws it), Widgets (finds and redraws them), taps
+  alarms/           the redraw at midnight, the daily reminder
+  ui/               the list, an item with its history, settings, the look of a widget
+app/schemas/        the database's tables in each version, to write migrations from
 ```
 
-The starting items in `widget.js` have example dates.
+- The backup file and the database hold what people have kept for years. A change to either needs a new version that still reads the old one (`BackupTest`, `app/schemas/`).
+- Launchers only draw a few kinds of views in a widget, so it uses XML layouts and not Compose.
 
-## Tests
+## Build and test
 
-```bash
-node --test
+You need JDK 21 and the Android SDK, or Android Studio, which brings both. In PowerShell, from the repository's folder:
+
+```powershell
+.\gradlew testDebugUnitTest    # tests, on the computer: no phone or emulator
+.\gradlew lintRelease          # Android's own checks
+.\gradlew installDebug         # on a phone that is connected with USB debugging
 ```
 
-Node 20 or later, nothing to install.
+`$env:PICTURES=1; .\gradlew testDebugUnitTest --rerun` also saves pictures of the widget in `app/build/pictures`.
 
-## Branches
+## Branches and releases
 
-`develop` is the default branch and takes the pull requests. Releases go `develop` → `main`.
+`develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`). A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
+
+### The signing key
+
+A phone only installs an update that is signed with the same key as the version it has, so releases need one key for good. It is in two repository secrets (*Settings → Secrets and variables → Actions*) and never in the repository:
+
+- `SIGNING_KEY`: the keystore file, in base64. Its key is called `last-done`.
+- `SIGNING_PASSWORD`: its password.
+
+Keep a copy of both. Without the key, the only way to update is to export a backup, uninstall, install and import. To make one, in PowerShell from any folder outside the repository (`keytool` comes with the JDK):
+
+```powershell
+keytool -genkeypair -keystore last-done.keystore -storetype PKCS12 -alias last-done -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Last Done"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\last-done.keystore")) | Set-Clipboard    # the value of SIGNING_KEY
+```

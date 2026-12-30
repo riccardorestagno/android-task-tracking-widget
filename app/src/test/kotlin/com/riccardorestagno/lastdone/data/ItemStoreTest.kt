@@ -1,0 +1,101 @@
+package com.riccardorestagno.lastdone.data
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.riccardorestagno.lastdone.databaseInMemory
+import com.riccardorestagno.lastdone.domain.Item
+import com.riccardorestagno.lastdone.domain.Repeat
+import com.riccardorestagno.lastdone.domain.RepeatUnit
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ItemStoreTest {
+    private val today = LocalDate.of(2026, 12, 30)
+    private val db = databaseInMemory()
+    private var changes = 0
+    private val store = ItemStore(db) { changes++ }
+
+    private val plant = Item(
+        name = "Water plant",
+        note = "Half a liter",
+        repeat = Repeat(2, RepeatUnit.WEEK),
+        due = today.plusDays(1),
+        created = today.minusDays(50),
+        resets = listOf(today.minusDays(3), today.minusDays(17)),
+        dueBeforeReset = today.minusDays(4),
+    )
+
+    @After
+    fun close() = db.close()
+
+    @Test
+    fun `an item comes back as it was added`() = runBlocking {
+        val id = store.add(plant)
+        assertEquals(plant.copy(id = id), store.get(id))
+        assertEquals(listOf(plant.copy(id = id)), store.items.first())
+    }
+
+    @Test
+    fun `a repeat can be removed and the history stays`() = runBlocking {
+        val id = store.add(plant)
+        store.change(id) { it.copy(repeat = null, due = null) }
+        assertNull(store.get(id)!!.nextDue)
+        assertEquals(plant.resets, store.get(id)!!.resets)
+    }
+
+    @Test
+    fun `resets add up in the history, and undo takes back only today`() = runBlocking {
+        val id = store.add(plant)
+        store.setDone(id, true, today)
+        store.setDone(id, true, today)
+        assertEquals(listOf(today) + plant.resets, store.get(id)!!.resets)
+        store.setDone(id, false, today)
+        assertEquals(plant.copy(id = id, dueBeforeReset = null), store.get(id))
+    }
+
+    @Test
+    fun `saving a page keeps a reset that the widget made meanwhile`() = runBlocking {
+        val id = store.add(plant)
+        store.setDone(id, true, today)
+        store.change(id) { it.copy(name = "Water plants") }
+        assertEquals(today, store.get(id)!!.last)
+    }
+
+    @Test
+    fun `a deleted item takes its history with it, and a late tap on it does nothing`() = runBlocking {
+        val id = store.add(plant)
+        val other = store.add(plant.copy(name = "Water cactus"))
+        store.delete(id)
+        store.setDone(id, true, today)
+        assertEquals(listOf(other), store.all().map { it.id })
+        assertEquals(2, store.all().single().resets.size)
+    }
+
+    @Test
+    fun `each write tells the widgets`() = runBlocking {
+        val id = store.add(plant)
+        store.setDone(id, true, today)
+        store.delete(id)
+        store.merge(listOf(plant))
+        assertEquals(4, changes)
+    }
+
+    @Test
+    fun `a backup adds what is missing and joins the histories`() = runBlocking {
+        val id = store.add(plant)
+        val backup = listOf(
+            Item(name = "WATER PLANT", created = today, resets = listOf(today.minusDays(3), today.minusDays(90))),
+            Item(name = "Haircut", created = today, resets = listOf(today.minusDays(9))),
+        )
+        repeat(2) { store.merge(backup) }
+
+        assertEquals(listOf("Water plant", "Haircut"), store.all().map { it.name })
+        assertEquals(plant.copy(id = id, resets = plant.resets + today.minusDays(90)), store.get(id))
+    }
+}
