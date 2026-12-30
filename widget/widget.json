@@ -1,0 +1,30 @@
+{
+  "harness": "2.0",
+  "platform": "android",
+  "name": "Last Done",
+  "prompt": "A widget that tracks the last time I did things, with due dates. Items are easy to add, edit and delete, and each one keeps a history of when it was reset.",
+  "look": {
+    "level": 3,
+    "style": "Filling lanes",
+    "move": "lane",
+    "idea": "What is due now, and since when",
+    "hero": "The count of things due, over a lane for each",
+    "archetype": "color-coded list",
+    "palette": "deep green, yellow accent",
+    "type": "Bold count, SemiBold rows"
+  },
+  "hosts": [],
+  "connector": null,
+  "input": {
+    "action": "add",
+    "hint": "Water plant, every week, last Dec 3",
+    "sample": "Clean oven, every 2 months, last Dec 3"
+  },
+  "updates": [
+    {
+      "kind": "clock",
+      "origin": "inferred",
+      "every": 1440
+    }
+  ]
+}
