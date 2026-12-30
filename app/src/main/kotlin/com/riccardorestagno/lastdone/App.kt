@@ -8,6 +8,7 @@ import com.riccardorestagno.lastdone.alarms.Alarms
 import com.riccardorestagno.lastdone.alarms.ReminderStore
 import com.riccardorestagno.lastdone.data.AppDatabase
 import com.riccardorestagno.lastdone.data.ItemStore
+import com.riccardorestagno.lastdone.update.Updates
 import com.riccardorestagno.lastdone.widget.LookStore
 import com.riccardorestagno.lastdone.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +27,12 @@ class App : Application() {
     val reminders by lazy { ReminderStore(this) }
     val alarms by lazy { Alarms(this, reminders) }
 
+    /** Tests put one here that asks a server of their own. */
+    lateinit var updates: Updates
+
     override fun onCreate() {
         super.onCreate()
+        updates = Updates(this)
         alarms.schedule()
     }
 

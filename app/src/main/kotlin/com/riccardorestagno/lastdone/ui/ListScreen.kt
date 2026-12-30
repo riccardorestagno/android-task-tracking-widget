@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.riccardorestagno.lastdone.R
@@ -40,6 +43,7 @@ import com.riccardorestagno.lastdone.domain.inOrder
 import com.riccardorestagno.lastdone.domain.sinceWords
 import com.riccardorestagno.lastdone.domain.whenWords
 import com.riccardorestagno.lastdone.domain.words
+import com.riccardorestagno.lastdone.update.Update
 import java.time.LocalDate
 
 /** Every item. [items] is null until they are read. */
@@ -52,12 +56,17 @@ fun ListScreen(
     onAdd: () -> Unit,
     onSettings: () -> Unit,
     onDone: (id: Long, isDone: Boolean) -> Unit,
+    update: Update? = null,
+    onUpdate: () -> Unit = {},
 ) = Scaffold(
     topBar = {
-        TopAppBar(
-            title = { Text(headline(items.orEmpty(), today)) },
-            actions = { IconButton(onSettings) { AppIcon(R.drawable.ic_settings, "Settings and widgets") } },
-        )
+        Column {
+            TopAppBar(
+                title = { Text(headline(items.orEmpty(), today)) },
+                actions = { IconButton(onSettings) { AppIcon(R.drawable.ic_settings, "Settings and widgets") } },
+            )
+            if (update != null) UpdateLine(update, onUpdate)
+        }
     },
     floatingActionButton = { FloatingActionButton(onAdd) { AppIcon(R.drawable.ic_add, "Add an item") } },
 ) { room ->
@@ -80,6 +89,26 @@ fun ListScreen(
                 items(ordered, key = { it.id }) { ItemLine(it, today, { onOpen(it.id) }, { isDone -> onDone(it.id, isDone) }) }
             }
         }
+    }
+}
+
+@Composable
+private fun UpdateLine(update: Update, onUpdate: () -> Unit) = Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text("Version ${update.version} is ready")
+            Text(update.problem ?: "This closes the app. Open it again after.", style = MaterialTheme.typography.bodyMedium)
+        }
+        Button(onUpdate) { Text("Update") }
+    }
+}
+
+@Composable
+fun InstallingScreen(update: Update) = Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.padding(32.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        CircularProgressIndicator()
+        Text("Installing version ${update.version}", style = MaterialTheme.typography.titleLarge)
+        Text("The app closes when it is done. Open it again after.", textAlign = TextAlign.Center)
     }
 }
 

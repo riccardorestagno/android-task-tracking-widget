@@ -62,7 +62,7 @@ Read `decided.md`, beside this file, then the diff (`git diff origin/main...orig
 - **The widget.** Only views that a launcher can draw, everything under 1 MB in one message, right in the smallest size and on a whole page, and on the oldest Android it supports. A tap says what it does with the item that was tapped, not the one before.
 - **Days and clocks.** Midnight, a new time zone, a day of 23 or 25 hours, February 29, an app left open overnight, a phone that was off when the reminder was due.
 - **What runs by itself.** The alarms are set again after a restart and an update, once each. A receiver that ends before its work does loses the write.
-- **Access and privacy.** No internet permission. Nothing new `exported` without a reason, no mutable PendingIntent without an explicit class. The repository is public: no personal items, no key, no password.
+- **Access and privacy.** The internet is only for updates from this repository's releases (`Updates.kt`), and nothing is sent. The tag and the file name in `release.yml` still match what the installed versions look for. Nothing new `exported` without a reason, no mutable PendingIntent without an explicit class. The repository is public: no personal items, no key, no password.
 - **CI and the release.** Every workflow change read against GitHub's own rules: when it runs, with which permissions, and what happens when a secret is missing or a run is started twice.
 
 ## 3. Try it

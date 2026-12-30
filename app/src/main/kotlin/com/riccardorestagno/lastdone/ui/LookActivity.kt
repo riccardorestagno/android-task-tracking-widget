@@ -67,6 +67,16 @@ class LookActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        app.updates.onOpen()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        app.updates.onLeave()
+    }
+
     companion object {
         fun intent(context: Context, widgetId: Int): Intent =
             Intent(context, LookActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)

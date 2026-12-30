@@ -3,10 +3,13 @@ package com.riccardorestagno.lastdone.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,8 +40,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppTheme {
                 val items by app.store.items.collectAsState(initial = null)
+                val update by app.updates.ready.collectAsState()
+                val allowUpdates = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                    if (app.updates.mayInstall()) installUpdate()
+                }
                 BackHandler(enabled = route != LIST) { route = LIST }
-                when (route) {
+                val installing = update?.takeIf { it.isInstalling }
+                // The update closes the app, so nobody should be typing by then.
+                if (installing != null) InstallingScreen(installing) else when (route) {
                     LIST -> ListScreen(
                         items = items,
                         today = today,
@@ -46,6 +55,11 @@ class MainActivity : ComponentActivity() {
                         onAdd = { route = NEW },
                         onSettings = { route = SETTINGS },
                         onDone = { id, isDone -> app.scope.launch { app.store.setDone(id, isDone, today) } },
+                        update = update,
+                        onUpdate = {
+                            if (app.updates.mayInstall()) installUpdate()
+                            else allowUpdates.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
+                        },
                     )
                     SETTINGS -> SettingsScreen(items = items.orEmpty(), today = today, onBack = { route = LIST })
                     // The key gives each item its own fields when the widget opens one while another is open.
@@ -55,6 +69,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun installUpdate() {
+        app.scope.launch { app.updates.install(isAsked = true) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        app.updates.onOpen()
+        app.scope.launch { app.updates.look() }
+    }
+
+    /** An update closes the app, so it waits until someone leaves. Other pages can have something half done. */
+    override fun onStop() {
+        super.onStop()
+        app.updates.onLeave()
+        if (route == LIST && !isChangingConfigurations) app.scope.launch { app.updates.install(isAsked = false) }
     }
 
     /** The app can stay on the screen past midnight, or while the phone changes to another time zone. */

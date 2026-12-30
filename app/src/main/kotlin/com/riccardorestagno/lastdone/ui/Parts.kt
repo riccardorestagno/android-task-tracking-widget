@@ -86,8 +86,8 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) = Text(
 
 /** A line with a switch, of which the whole line can be tapped. */
 @Composable
-fun SwitchLine(text: String, isOn: Boolean, onChange: (Boolean) -> Unit, about: String? = null) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(isOn, role = Role.Switch, onValueChange = onChange),
+fun SwitchLine(text: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, about: String? = null) = Row(
+    modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(isOn, role = Role.Switch, onValueChange = onChange),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f).padding(end = 16.dp)) {

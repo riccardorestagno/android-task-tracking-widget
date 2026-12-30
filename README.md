@@ -7,7 +7,8 @@ An Android app and Home screen widget that tracks the last time you did things, 
 - **History.** Every reset is kept, with the time between them. You can add a day that you forgot and remove a wrong one.
 - **Widgets of any size,** up to the whole page of the Home screen. Each has its own look: background, text and accent colors, transparency, corners, text size, which items it lists and which details it shows.
 - **Reminders.** One notification a day, only when something is due, at the time you choose. They are off until you turn them on in Settings.
-- **Your data stays on your phone.** No account, and the app has no internet permission. *Settings → Export* writes a backup file with every item and its whole history, and *Import* adds one to what is there. Android's own backup covers it too, if your phone has that on.
+- **Your data stays on your phone.** No account, and nothing is sent anywhere. *Settings → Export* writes a backup file with every item and its whole history, and *Import* adds one to what is there. Android's own backup covers it too, if your phone has that on.
+- **Updates by itself.** When you open the app it looks here for a new release, downloads it (about 26 MB) and installs it once you leave the app. That is the only thing it uses the internet for, and *Settings → Update by itself* turns it off.
 
 It needs Android 12 or later.
 
@@ -17,7 +18,7 @@ It needs Android 12 or later.
 2. Open it. The first time, Android asks you to allow installs from your browser.
 3. Open **Last Done** and tap **Settings → Add a full page**. Or touch and hold the Home screen, tap **Widgets** and find Last Done.
 
-An update installs over the old version and keeps your data.
+**Updates** come by themselves after that and keep your data. The first time, tap **Update** at the top of the list and allow Last Done to install apps. If Android has a question about an update, it waits there until you tap it. A download that was cut off goes on the next time. Version 0.0.1 can't update itself yet: install the next one by hand, over it.
 
 **A full page:** Android keeps the status bar and the row of apps at the bottom, so a widget can cover everything between them. It needs an empty page. If a strip stays free, touch and hold the widget and drag its edges. **To change its look,** touch and hold it and tap its settings, or open *Settings* in the app.
 
@@ -32,6 +33,7 @@ app/src/main/kotlin/com/riccardorestagno/lastdone/
   data/             the database, ItemStore (every read and write), the backup file
   widget/           WidgetLook (colors and choices), WidgetViews (draws it), Widgets (finds and redraws them), taps
   alarms/           the redraw at midnight, the daily reminder
+  update/           finds, downloads and installs a new release
   ui/               the list, an item with its history, settings, the look of a widget
 app/schemas/        the database's tables in each version, to write migrations from
 ```
@@ -53,7 +55,7 @@ You need JDK 21 and the Android SDK, or Android Studio, which brings both. In Po
 
 ## Branches and releases
 
-`develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. It runs on `develop` too, so that the others can reuse what it downloaded. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`). A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
+`develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. It runs on `develop` too, so that the others can reuse what it downloaded. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`), which the installed apps then find. A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
 
 `.claude/skills/` has the steps that Claude Code follows here:
 
