@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No maxResizeWidth or maxResizeHeight: the launcher's grid is the only limit. A launcher cuts these cells down to the ones that it has. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.riccardorestagno.lastdone.ui.LookActivity"
+    android:description="@string/widget_full_page_about"
+    android:initialLayout="@layout/widget_loading"
+    android:minWidth="320dp"
+    android:minHeight="450dp"
+    android:minResizeWidth="130dp"
+    android:minResizeHeight="50dp"
+    android:previewLayout="@layout/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="5"
+    android:targetCellHeight="6"
+    android:updatePeriodMillis="3600000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

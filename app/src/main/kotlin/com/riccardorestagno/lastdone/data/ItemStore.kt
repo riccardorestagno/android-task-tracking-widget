@@ -1,0 +1,81 @@
+package com.riccardorestagno.lastdone.data
+
+import androidx.room.withTransaction
+import com.riccardorestagno.lastdone.domain.Item
+import com.riccardorestagno.lastdone.domain.Repeat
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** Every read and write of the items and their history. [onChange] runs after each write: the widgets show the same items. */
+class ItemStore(private val db: AppDatabase, private val onChange: suspend () -> Unit = {}) {
+    private val dao = db.items()
+
+    val items: Flow<List<Item>> = dao.watch().map { rows -> rows.map(ItemWithResets::toItem) }
+
+    suspend fun all(): List<Item> = dao.all().map(ItemWithResets::toItem)
+
+    suspend fun get(id: Long): Item? = dao.byId(id)?.toItem()
+
+    /** Adds an item. Returns its id. */
+    suspend fun add(item: Item): Long = db.withTransaction { write(item.copy(id = 0)) }.also { onChange() }
+
+    /**
+     * Changes an item as it is now, not as a screen last saw it: the widget may have reset it in the meantime.
+     * Does nothing when the item is gone.
+     */
+    suspend fun change(id: Long, edit: (Item) -> Item) {
+        db.withTransaction {
+            val item = get(id) ?: return@withTransaction
+            val changed = edit(item)
+            if (changed != item) write(changed)
+        }
+        onChange()
+    }
+
+    suspend fun setDone(id: Long, isDone: Boolean, today: LocalDate) =
+        change(id) { if (isDone) it.reset(today) else it.undoReset(today) }
+
+    suspend fun delete(id: Long) {
+        dao.delete(id)
+        onChange()
+    }
+
+    /**
+     * Adds a backup to what is here. An item whose name is here already keeps its settings and gains the
+     * backup's history, so importing the same file twice changes nothing.
+     */
+    suspend fun merge(backup: List<Item>) {
+        db.withTransaction {
+            val byName = all().associateBy { it.name.lowercase() }.toMutableMap()
+            for (item in backup) {
+                val key = item.name.lowercase()
+                val here = byName[key]
+                val merged = here?.copy(resets = (here.resets + item.resets).distinct().sortedDescending()) ?: item.copy(id = 0)
+                byName[key] = merged.copy(id = write(merged))
+            }
+        }
+        onChange()
+    }
+
+    private suspend fun write(item: Item): Long {
+        val added = dao.put(item.toRow())
+        val id = if (added > 0) added else item.id
+        dao.clearResets(id)
+        dao.addResets(item.resets.distinct().map { ResetRow(id, it) })
+        return id
+    }
+}
+
+private fun Item.toRow() = ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset)
+
+private fun ItemWithResets.toItem() = Item(
+    id = item.id,
+    name = item.name,
+    note = item.note,
+    repeat = if (item.repeatCount != null && item.repeatUnit != null) Repeat(item.repeatCount, item.repeatUnit) else null,
+    due = item.due,
+    created = item.created,
+    resets = resets.map { it.day }.sortedDescending(),
+    dueBeforeReset = item.dueBeforeReset,
+)

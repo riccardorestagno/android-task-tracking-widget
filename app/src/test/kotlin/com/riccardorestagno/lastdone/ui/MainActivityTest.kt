@@ -1,0 +1,97 @@
+package com.riccardorestagno.lastdone.ui
+
+import android.content.Intent
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.riccardorestagno.lastdone.app
+import com.riccardorestagno.lastdone.context
+import com.riccardorestagno.lastdone.domain.Item
+import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The whole app, from a tap on the widget to the database. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [31, 37], qualifiers = "w411dp-h891dp-xhdpi")
+class MainActivityTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val store = context.app.store
+    private val today = LocalDate.now()
+
+    private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    /** What Android does with a new intent for a page that is open already. */
+    private fun ActivityScenario<MainActivity>.deliver(intent: Intent) =
+        onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, intent) }
+
+    private fun stored() = runBlocking { store.all() }
+
+    @Test
+    fun `an item is added, changed and deleted`() {
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context, isNew = true)).use {
+            waitFor("New item")
+            compose.onNodeWithText("Name").performTextInput("Haircut")
+            compose.onNodeWithText("Save").performClick()
+            waitFor("Haircut")
+            assertEquals(Item(id = stored().single().id, name = "Haircut", created = today, resets = listOf(today)), stored().single())
+
+            compose.onNodeWithText("Haircut").performClick()
+            waitFor("Edit item")
+            compose.onNodeWithText("Undo today").performClick()
+            waitFor("Not done yet")
+            compose.onNodeWithText("Note (optional)").performTextInput("Short")
+            compose.onNodeWithText("Save").performClick()
+            waitFor("Short")
+            assertEquals(Item(id = stored().single().id, name = "Haircut", note = "Short", created = today), stored().single())
+
+            compose.onNodeWithText("Haircut").performClick()
+            waitFor("Edit item")
+            compose.onNodeWithContentDescription("Delete").performClick()
+            compose.onNodeWithText("Delete").performClick()
+            waitFor("Add the first one")
+            assertEquals(emptyList<Item>(), stored())
+        }
+    }
+
+    @Test
+    fun `the widget opens another item with that item's own fields`() {
+        val (first, second) = runBlocking { listOf("Haircut", "Dentist").map { store.add(Item(name = it, created = today)) } }
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context, itemId = first)).use { scenario ->
+            waitFor("Haircut")
+            scenario.deliver(MainActivity.intent(context, itemId = second))
+            waitFor("Dentist")
+            compose.onNodeWithText("Haircut").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `the app's icon comes back to what was being typed`() {
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context, isNew = true)).use { scenario ->
+            waitFor("New item")
+            compose.onNodeWithText("Name").performTextInput("Hair")
+            scenario.deliver(Intent(Intent.ACTION_MAIN))
+            compose.onNodeWithText("Hair").assertIsDisplayed()
+            scenario.recreate()
+            compose.onNodeWithText("Hair").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `an item that is gone leads to the list`() {
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context, itemId = 99)).use { waitFor("Add the first one") }
+    }
+}
