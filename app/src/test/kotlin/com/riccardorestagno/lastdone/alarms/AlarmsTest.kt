@@ -100,7 +100,10 @@ class AlarmsTest {
         reminders.time = LocalTime.of(9, 0)
         alarms.schedule(now.withHour(8))
         assertEquals("not at once", now.withHour(9).toInstant().toEpochMilli(), alarms().first())
-        assertTrue(alarms.takeReminder(now))
+        val late = now.withHour(9).plusMinutes(20)
+        alarms.schedule(late)
+        assertEquals("the app started before the alarm came", late.toInstant().toEpochMilli(), alarms().first())
+        assertTrue(alarms.takeReminder(late))
     }
 
     @Test
