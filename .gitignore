@@ -6,7 +6,8 @@ local.properties
 *.iml
 *.apk
 
-# Signing keys never go into the repository
+# The signing key and its password stay on your own computer, in signing/
+/signing/
 *.jks
 *.keystore
 keystore.properties

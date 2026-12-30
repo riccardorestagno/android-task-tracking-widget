@@ -62,9 +62,12 @@ A phone only installs an update that is signed with the same key as the version 
 - `SIGNING_KEY`: the keystore file, in base64. Its key is called `last-done`.
 - `SIGNING_PASSWORD`: its password.
 
-Keep a copy of both. Without the key, the only way to update is to export a backup, uninstall, install and import. To make one, in PowerShell from any folder outside the repository (`keytool` comes with the JDK):
+On your own computer they go in the folder `signing/`, which git ignores. Keep a second copy somewhere else, such as a password manager: a new clone doesn't have that folder, and `git clean -x` deletes it. Without the key, the only way to update is to export a backup, uninstall, install and import.
+
+To make a key, in PowerShell from the repository's folder (`keytool` comes with the JDK):
 
 ```powershell
-keytool -genkeypair -keystore last-done.keystore -storetype PKCS12 -alias last-done -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Last Done"
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\last-done.keystore")) | Set-Clipboard    # the value of SIGNING_KEY
+New-Item -ItemType Directory -Force signing
+keytool -genkeypair -keystore signing\last-done.keystore -storetype PKCS12 -alias last-done -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Last Done"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\signing\last-done.keystore")) | Set-Clipboard    # the value of SIGNING_KEY
 ```
