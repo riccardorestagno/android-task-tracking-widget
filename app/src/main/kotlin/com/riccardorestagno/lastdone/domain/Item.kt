@@ -79,22 +79,11 @@ data class Item(
 
     /** Sets a due date by hand, or none. */
     fun withDue(day: LocalDate?): Item = copy(due = day, undone = null)
-
-    /** How much of the time from the last reset to the due date has passed, 0 to 1. Null when it is only tracked. */
-    fun progress(today: LocalDate): Float? {
-        val end = nextDue ?: return null
-        val start = last ?: created
-        return when {
-            isDoneOn(today) -> 0f
-            !end.isAfter(today) -> 1f
-            else -> ((today.toEpochDay() - start.toEpochDay()).toFloat() / (end.toEpochDay() - start.toEpochDay())).coerceIn(0f, 1f)
-        }
-    }
 }
 
 /**
  * What is due soonest comes first, then what is only tracked, the longest ago first.
- * An item reset today keeps its place until tomorrow, so a tap never moves the row under the finger.
+ * An item reset today keeps its place until tomorrow, so that it is easy to find again, to undo it.
  */
 fun List<Item>.inOrder(today: LocalDate): List<Item> =
     map { it to it.undoReset(today) }

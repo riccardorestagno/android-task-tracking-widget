@@ -19,7 +19,6 @@ class ItemTest {
         val item = item(daysAgo = longArrayOf(400))
         assertTrue(item.isOnlyTracked)
         assertNull(item.nextDue)
-        assertNull(item.progress(today))
         assertFalse(item.isDue(today))
     }
 
@@ -93,14 +92,6 @@ class ItemTest {
     fun `removing an older day leaves the rest`() {
         val item = item(repeat = weekly, daysAgo = longArrayOf(1, 10, 20)).withoutReset(today.minusDays(10))
         assertEquals(listOf(1L, 20L).map(today::minusDays), item.resets)
-    }
-
-    @Test
-    fun `the bar fills from the last reset to the due date`() {
-        val item = item(repeat = Repeat(10, RepeatUnit.DAY), daysAgo = longArrayOf(5))
-        assertEquals(0.5f, item.progress(today)!!, 0.001f)
-        assertEquals(1f, item.progress(today.plusDays(40))!!, 0f)
-        assertEquals(0f, item.reset(today).progress(today)!!, 0f)
     }
 
     @Test

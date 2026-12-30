@@ -6,6 +6,7 @@ Report one of these only if something new changes the decision, and say what.
 - **The release isn't minified.** It makes the app about 26 MB, and nothing in it is stripped or renamed that only a phone would show to be missing.
 - **The widget is made of XML layouts, not Compose.** Launchers draw only a few kinds of views.
 - **The reminder can come up to an hour late.** An exact alarm needs a permission that people have to grant by hand, and nothing here is due to the minute.
+- **The details that are open in a widget close when it is drawn again**: after a change to an item, a new look, midnight or the hourly redraw. Only a resize keeps them.
 
 ## Left for later
 
@@ -13,9 +14,7 @@ Real, but not fixed yet. Each has the date, what reproduces it and a sketch of t
 
 From the review of `906f49a` (2026-12-30):
 
-- **After "Done today" the item page still shows the due date that it cleared** (`ItemScreen.kt`, `due` keeps what the page started with). Saving is right. Show `item.due` as long as the field wasn't touched.
-- **A tap on the preview in "Widget look" acts on the real items** (`LookActivity.kt`): it is the real widget. Catch the taps over it.
-- **Tapping another item on the widget drops an unsaved new item without asking** (`MainActivity.onNewIntent`). Ask as Back does.
+- **Opening another item from the widget drops an unsaved new item or edit without asking** (`MainActivity.onNewIntent`). Ask as Back does.
 - **Leaving Settings during an import cancels it without a word** (`SettingsScreen.kt`, `rememberCoroutineScope`). Nothing is half-written. Run it in `app.scope`.
 - **An import drops days after the phone's date without a word** (`Backup.toItem`): exported in Tokyo, imported the same hour in Los Angeles. Keep them, or say so.
 - **Picking a huge file to import stops the app** (`readBytes` in `importFrom`). Refuse one over some MB.

@@ -52,17 +52,17 @@ class ItemStoreTest {
     @Test
     fun `resets add up in the history, and undo takes back only today`() = runBlocking {
         val id = store.add(plant)
-        store.setDone(id, true, today)
-        store.setDone(id, true, today)
+        store.change(id) { it.reset(today) }
+        store.change(id) { it.reset(today) }
         assertEquals(listOf(today) + plant.resets, store.get(id)!!.resets)
-        store.setDone(id, false, today)
+        store.change(id) { it.undoReset(today) }
         assertEquals(plant.copy(id = id, dueBeforeReset = null), store.get(id))
     }
 
     @Test
     fun `saving a page keeps a reset that the widget made meanwhile`() = runBlocking {
         val id = store.add(plant)
-        store.setDone(id, true, today)
+        store.change(id) { it.reset(today) }
         store.change(id) { it.copy(name = "Water plants") }
         assertEquals(today, store.get(id)!!.last)
     }
@@ -72,7 +72,7 @@ class ItemStoreTest {
         val id = store.add(plant)
         val other = store.add(plant.copy(name = "Water cactus"))
         store.delete(id)
-        store.setDone(id, true, today)
+        store.change(id) { it.reset(today) }
         assertEquals(listOf(other), store.all().map { it.id })
         assertEquals(2, store.all().single().resets.size)
     }
@@ -80,7 +80,7 @@ class ItemStoreTest {
     @Test
     fun `each write tells the widgets`() = runBlocking {
         val id = store.add(plant)
-        store.setDone(id, true, today)
+        store.change(id) { it.reset(today) }
         store.delete(id)
         store.merge(listOf(plant))
         assertEquals(4, changes)
@@ -127,8 +127,8 @@ class ItemStoreTest {
     fun `an undo is remembered, so that done again brings the due date back`() = runBlocking {
         val dentist = plant.copy(due = today.plusDays(16), resets = listOf(today), dueBeforeReset = null)
         val id = store.add(dentist)
-        store.setDone(id, false, today)
-        store.setDone(id, true, today)
+        store.change(id) { it.undoReset(today) }
+        store.change(id) { it.reset(today) }
         assertEquals(dentist.copy(id = id), store.get(id))
     }
 }

@@ -7,17 +7,25 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The time between two days in two units at most: "5d", "4w 4d", "3m 1w", "1y 1m". */
-fun span(from: LocalDate, to: LocalDate): String {
+fun span(from: LocalDate, to: LocalDate): String =
+    units(from, to).joinToString(" ") { (count, unit) -> "$count${unit.name.first().lowercase()}" }
+
+/** The same time in whole words: "5 days", "3 months 1 week". */
+fun longSpan(from: LocalDate, to: LocalDate): String = units(from, to).joinToString(" ") { (count, unit) -> counted(count, unit) }
+
+private fun units(from: LocalDate, to: LocalDate): List<Pair<Long, RepeatUnit>> {
     val days = ChronoUnit.DAYS.between(from, to).coerceAtLeast(0)
-    if (days < 7) return "${days}d"
-    if (days < 35) return twoUnits(days / 7, "w", days % 7, "d")
+    if (days < 7) return listOf(days to RepeatUnit.DAY)
     val period = Period.between(from, to)
     val months = period.toTotalMonths()
-    return if (months < 12) twoUnits(months, "m", period.days / 7L, "w") else twoUnits(months / 12, "y", months % 12, "m")
+    return when {
+        days < 35 -> listOf(days / 7 to RepeatUnit.WEEK, days % 7 to RepeatUnit.DAY)
+        months < 12 -> listOf(months to RepeatUnit.MONTH, period.days / 7L to RepeatUnit.WEEK)
+        else -> listOf(months / 12 to RepeatUnit.YEAR, months % 12 to RepeatUnit.MONTH)
+    }.filter { (count, _) -> count > 0 }
 }
 
-private fun twoUnits(first: Long, firstUnit: String, second: Long, secondUnit: String) =
-    "$first$firstUnit" + if (second > 0) " $second$secondUnit" else ""
+private fun counted(count: Long, unit: RepeatUnit): String = "$count ${unit.name.lowercase()}" + if (count == 1L) "" else "s"
 
 /** "Dec 22", with the year when it is most of a year away. */
 fun dayWords(day: LocalDate, today: LocalDate): String {
@@ -38,23 +46,30 @@ fun Item.sinceWords(today: LocalDate): String {
     }
 }
 
-/** When it is due, or for what is only tracked the day it was last done. */
-fun Item.whenWords(today: LocalDate): String {
-    val due = nextDue ?: return last?.let { if (isDoneOn(today)) "Done today" else "Last " + dayWords(it, today) } ?: "Not done yet"
-    val days = ChronoUnit.DAYS.between(today, due)
+/** "Last done Dec 9", or that it is done or was never done. */
+fun Item.lastWords(today: LocalDate): String {
+    val last = last
     return when {
-        days < 0 -> span(due, today) + " late"
-        days == 0L -> "Due today"
-        days == 1L -> "Due tomorrow"
-        days < 7 -> "Due in $days days"
-        else -> "Due " + dayWords(due, today)
+        last == null -> "Not done yet"
+        isDoneOn(today) -> "Done today"
+        else -> "Last done " + dayWords(last, today)
     }
 }
 
-fun Repeat.words(): String {
-    val name = unit.name.lowercase()
-    return if (count == 1) "every $name" else "every $count ${name}s"
+/** When it is due, to stand after the word "Due": "Dec 26, 4d late", "today", "in 3 days", "Jan 9". Null when it is only tracked. */
+fun Item.dueWords(today: LocalDate): String? {
+    val due = nextDue ?: return null
+    val days = ChronoUnit.DAYS.between(today, due)
+    return when {
+        days < 0 -> dayWords(due, today) + ", " + span(due, today) + " late"
+        days == 0L -> "today"
+        days == 1L -> "tomorrow"
+        days < 7 -> "in $days days"
+        else -> dayWords(due, today)
+    }
 }
+
+fun Repeat.words(): String = if (count == 1) "Every ${unit.name.lowercase()}" else "Every ${counted(count.toLong(), unit)}"
 
 /** The heading of the list: how much is due, or the app's name when nothing has a due date. */
 fun headline(items: List<Item>, today: LocalDate): String {

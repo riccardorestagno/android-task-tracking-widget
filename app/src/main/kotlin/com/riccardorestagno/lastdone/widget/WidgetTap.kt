@@ -9,20 +9,19 @@ import android.os.Bundle
 import com.riccardorestagno.lastdone.app
 import com.riccardorestagno.lastdone.runInBackground
 import com.riccardorestagno.lastdone.ui.MainActivity
-import java.time.LocalDate
 
 /** The taps on a widget. */
 object WidgetTap {
     private const val ITEM = "item"
-    private const val SET_DONE = "set-done"
+    private const val WIDGET = "widget"
 
     fun list(context: Context): Intent = MainActivity.intent(context)
 
     fun newItem(context: Context): Intent = MainActivity.intent(context, isNew = true)
 
     /**
-     * All rows of a list share one PendingIntent, which each part of a row fills in: an item to open, or one to
-     * mark done. It has to be an activity, since only an activity may open another one.
+     * All rows of a list share one PendingIntent, which each part of a row fills in: an item whose details to
+     * show in the widget, or one to open. It has to be an activity, since only an activity may open another one.
      */
     fun template(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
@@ -33,23 +32,22 @@ object WidgetTap {
 
     fun item(id: Long): Intent = Intent().putExtra(ITEM, id)
 
-    fun done(id: Long, isDone: Boolean): Intent = Intent().putExtra(ITEM, id).putExtra(SET_DONE, isDone)
+    /** Shows an item's details in a widget, or with null none. */
+    fun details(widgetId: Int, itemId: Long?): Intent = Intent().putExtra(WIDGET, widgetId).putExtra(ITEM, itemId ?: 0L)
 
     fun handle(context: Context, intent: Intent) {
-        val id = intent.getLongExtra(ITEM, 0)
         when {
-            id == 0L -> Unit
-            // A receiver keeps the process alive until the write is done. An activity that ends at once does not.
-            intent.hasExtra(SET_DONE) -> context.sendBroadcast(
-                Intent(context, DoneReceiver::class.java).putExtras(intent).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+            // A receiver keeps the process alive until the widget is drawn. An activity that ends at once does not.
+            intent.hasExtra(WIDGET) -> context.sendBroadcast(
+                Intent(context, DetailsReceiver::class.java).putExtras(intent).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
             )
-            else -> context.startActivity(MainActivity.intent(context, itemId = id))
+            intent.hasExtra(ITEM) -> context.startActivity(MainActivity.intent(context, itemId = intent.getLongExtra(ITEM, 0)))
         }
     }
 
-    class DoneReceiver : BroadcastReceiver() {
+    class DetailsReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = runInBackground(context) {
-            context.app.store.setDone(intent.getLongExtra(ITEM, 0), intent.getBooleanExtra(SET_DONE, true), LocalDate.now())
+            context.app.widgets.open(intent.getIntExtra(WIDGET, 0), intent.getLongExtra(ITEM, 0).takeIf { it != 0L })
         }
     }
 }
