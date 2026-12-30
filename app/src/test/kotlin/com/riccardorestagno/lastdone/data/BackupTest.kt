@@ -16,6 +16,7 @@ class BackupTest {
         val items = listOf(
             Item(name = "Water plant", note = "0.5ml/4L", repeat = Repeat(3, RepeatUnit.MONTH), created = today, resets = listOf(today, today.minusDays(9))),
             Item(name = "Call \"Mum\" ☎", due = today.plusDays(4), created = today.minusDays(1)),
+            Item(name = "Dentist", due = today.plusDays(3), created = today).reset(today),
         )
         assertEquals(items, Backup.read(Backup.write(items), today))
     }
@@ -56,5 +57,11 @@ class BackupTest {
             """{"app": "last-done", "version": 1, "items": [{"name": "A", "history": ["yesterday"]}]}""",
         )
         for (text in refused) assertThrows(text, BackupException::class.java) { Backup.read(text, today) }
+    }
+
+    @Test
+    fun `a backup of a newer version says to update, whatever is in it`() {
+        val text = """{"app": "last-done", "version": 2, "items": [{"name": "A", "repeat": {"count": 1, "unit": "QUARTER"}}], "places": 3}"""
+        assertEquals("This backup is from a newer version. Update the app first.", assertThrows(BackupException::class.java) { Backup.read(text, today) }.message)
     }
 }

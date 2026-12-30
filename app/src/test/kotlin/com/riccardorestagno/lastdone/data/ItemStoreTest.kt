@@ -98,4 +98,37 @@ class ItemStoreTest {
         assertEquals(listOf("Water plant", "Haircut"), store.all().map { it.name })
         assertEquals(plant.copy(id = id, resets = plant.resets + today.minusDays(90)), store.get(id))
     }
+
+    @Test
+    fun `items with the same name stay apart in a backup`() = runBlocking {
+        val kitchen = Item(name = "Change filter", note = "Kitchen", repeat = Repeat(3, RepeatUnit.MONTH), created = today, resets = listOf(today.minusDays(5)))
+        val bathroom = Item(name = "change filter", note = "Bathroom", created = today, resets = listOf(today.minusDays(200)))
+        val backup = Backup.read(Backup.write(listOf(kitchen, bathroom)), today)
+        fun now() = runBlocking { store.all().map { it.copy(id = 0) } }
+
+        repeat(2) { store.merge(backup) }
+        assertEquals(listOf(kitchen, bathroom), now())
+
+        store.delete(store.all().first().id)
+        store.merge(backup)
+        assertEquals("the one that is left keeps its own history", listOf(bathroom, kitchen), now())
+    }
+
+    @Test
+    fun `two items that look the same are told apart by their history`() = runBlocking {
+        val first = Item(name = "Change filter", created = today, resets = listOf(today.minusDays(5)))
+        val second = first.copy(resets = listOf(today.minusDays(200)))
+        store.add(second)
+        store.merge(listOf(first, second))
+        assertEquals(listOf(second, first), store.all().map { it.copy(id = 0) })
+    }
+
+    @Test
+    fun `an undo is remembered, so that done again brings the due date back`() = runBlocking {
+        val dentist = plant.copy(due = today.plusDays(16), resets = listOf(today), dueBeforeReset = null)
+        val id = store.add(dentist)
+        store.setDone(id, false, today)
+        store.setDone(id, true, today)
+        assertEquals(dentist.copy(id = id), store.get(id))
+    }
 }

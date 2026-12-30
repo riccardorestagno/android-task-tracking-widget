@@ -82,7 +82,12 @@ enum class Preset(val words: String, private val look: WidgetLook) {
 /** Keeps each widget's look. A new widget starts with the look that was saved last. */
 class LookStore(context: Context) {
     private val saved = context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true }
+
+    /** With the defaults written out, so that a widget keeps its look when a later version has others. */
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     operator fun get(widgetId: Int): WidgetLook = read("$widgetId") ?: read(LATEST) ?: WidgetLook()
 
@@ -91,9 +96,10 @@ class LookStore(context: Context) {
         saved.edit { putString("$widgetId", text).putString(LATEST, text) }
     }
 
-    /** Gives a new widget a look of its own, so that a later change to another widget leaves it alone. */
+    /** Gives a new widget a look of its own, so that a later change to another widget leaves it alone. Version 0.0.1 kept only what differs from the defaults. */
     fun settle(widgetId: Int) {
-        if (!saved.contains("$widgetId")) saved.edit { putString("$widgetId", json.encodeToString(this@LookStore[widgetId])) }
+        val whole = json.encodeToString(this[widgetId])
+        if (saved.getString("$widgetId", null) != whole) saved.edit { putString("$widgetId", whole) }
     }
 
     fun remove(widgetIds: IntArray) = saved.edit { widgetIds.forEach { remove("$it") } }

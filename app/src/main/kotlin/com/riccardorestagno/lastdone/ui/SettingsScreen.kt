@@ -3,7 +3,6 @@ package com.riccardorestagno.lastdone.ui
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.riccardorestagno.lastdone.alarms.Notifications
 import com.riccardorestagno.lastdone.app
 import com.riccardorestagno.lastdone.data.Backup
 import com.riccardorestagno.lastdone.data.BackupException
@@ -100,28 +100,41 @@ private fun ReminderSection(snackbar: SnackbarHostState) {
     var isOn by remember { mutableStateOf(app.reminders.isOn) }
     var time by remember { mutableStateOf(app.reminders.time) }
     var isPicking by remember { mutableStateOf(false) }
+    // They can be blocked in the phone's settings at any time, so look again on the way back.
+    var isAllowed by remember { mutableStateOf(Notifications.areAllowed(context)) }
+    LifecycleResumeEffect(Unit) {
+        isAllowed = Notifications.areAllowed(context)
+        onPauseOrDispose {}
+    }
 
     fun save(newIsOn: Boolean, newTime: LocalTime) {
         isOn = newIsOn
         time = newTime
-        app.reminders.isOn = newIsOn
-        app.reminders.time = newTime
-        app.alarms.schedule()
+        app.alarms.setReminder(newIsOn, newTime)
     }
 
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed ->
+    fun turnOnIfAllowed() {
+        isAllowed = Notifications.areAllowed(context)
         if (isAllowed) save(true, time)
         else scope.launch { snackbar.showSnackbar("Allow notifications for Last Done in the phone's settings first.") }
     }
 
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { turnOnIfAllowed() }
+
     SectionTitle("Reminders")
     SwitchLine(
         "Tell me what's due",
-        isOn,
-        { if (it && !context.mayNotify()) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else save(it, time) },
-        about = "One notification a day, only when something is due",
+        isOn && isAllowed,
+        {
+            when {
+                !it -> save(false, time)
+                !isAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> turnOnIfAllowed()
+            }
+        },
+        about = if (isOn && !isAllowed) "Notifications are blocked in the phone's settings" else "One notification a day, only when something is due",
     )
-    if (isOn) LinkLine("Time", time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))) { isPicking = true }
+    if (isOn && isAllowed) LinkLine("Time", time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))) { isPicking = true }
 
     if (isPicking) {
         val picker = rememberTimePickerState(time.hour, time.minute)
@@ -138,9 +151,6 @@ private fun ReminderSection(snackbar: SnackbarHostState) {
         )
     }
 }
-
-private fun Context.mayNotify() = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun BackupSection(items: List<Item>, today: LocalDate, snackbar: SnackbarHostState) {

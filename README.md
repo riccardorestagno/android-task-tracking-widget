@@ -53,7 +53,7 @@ You need JDK 21 and the Android SDK, or Android Studio, which brings both. In Po
 
 ## Branches and releases
 
-`develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`). A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
+`develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. It runs on `develop` too, so that the others can reuse what it downloaded. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`). A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
 
 `.claude/skills/` has the steps that Claude Code follows here:
 

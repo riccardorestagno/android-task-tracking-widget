@@ -1,10 +1,12 @@
 package com.riccardorestagno.lastdone.ui
 
+import android.app.NotificationManager
 import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.riccardorestagno.lastdone.alarms.ReminderStore
+import com.riccardorestagno.lastdone.context
 import com.riccardorestagno.lastdone.domain.Item
 import com.riccardorestagno.lastdone.domain.Repeat
 import com.riccardorestagno.lastdone.domain.RepeatUnit
@@ -34,6 +38,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -208,5 +213,14 @@ class ScreensTest {
         assertEquals(0xFF03642B.toInt(), colorOf("03642b"))
         assertEquals("#03642B", hexOf(0xFF03642B.toInt()))
         for (wrong in listOf("", "#12345", "#12345G", "-12345")) assertNull(wrong, colorOf(wrong))
+    }
+
+    @Test
+    fun `the reminder shows as off while the phone blocks notifications`() {
+        ReminderStore(context).isOn = true
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        compose.setContent { AppTheme { SettingsScreen(listOf(plant), today, onBack = {}) } }
+        compose.onNodeWithText("Notifications are blocked in the phone's settings").assertIsDisplayed()
+        compose.onNode(hasText("Tell me what's due")).assertIsOff()
     }
 }
