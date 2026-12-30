@@ -95,12 +95,18 @@ fun EditScreen(
     var isRepeating by rememberSaveable { mutableStateOf(item?.repeat != null) }
     var count by rememberSaveable { mutableStateOf((item?.repeat?.count ?: 1).toString()) }
     var unit by rememberSaveable { mutableStateOf(item?.repeat?.unit ?: RepeatUnit.WEEK) }
-    val firstDue by rememberSaveable { mutableStateOf(item?.due) }
-    var due by rememberSaveable { mutableStateOf(firstDue) }
+    // As long as it isn't picked here it is the item's own, which changes when the last reset is removed.
+    var isDuePicked by rememberSaveable { mutableStateOf(false) }
+    var pickedDue by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val due = if (isDuePicked) pickedDue else item?.due
+    val pickDue = { day: LocalDate? ->
+        pickedDue = day
+        isDuePicked = true
+    }
     var last by rememberSaveable { mutableStateOf<LocalDate?>(today) }
     // What the page started from, to tell whether there is something to lose.
-    val start = rememberSaveable { listOf(name, note, "$isRepeating", count, unit.name, "$due", "$last").joinToString("\n") }
-    val isChanged = start != listOf(name, note, "$isRepeating", count, unit.name, "$due", "$last").joinToString("\n")
+    val start = rememberSaveable { listOf(name, note, "$isRepeating", count, unit.name, "$last").joinToString("\n") }
+    val isChanged = due != item?.due || start != listOf(name, note, "$isRepeating", count, unit.name, "$last").joinToString("\n")
 
     val repeat = count.toIntOrNull()?.takeIf { it in 1..Repeat.MAX_COUNT }?.let { Repeat(it, unit) }
     val canSave = name.isNotBlank() && (!isRepeating || repeat != null)
@@ -115,9 +121,8 @@ fun EditScreen(
         val changed = now.copy(name = name.trim(), note = note.trim(), repeat = repeat.takeIf { isRepeating })
         when {
             item == null -> changed.copy(due = due, resets = listOfNotNull(last))
-            // A due date that was not touched here may be another by now: removing the last reset brings back the one it cleared.
-            due == firstDue -> changed
-            else -> changed.withDue(due)
+            isDuePicked && due != now.due -> changed.withDue(due)
+            else -> changed
         }
     }
 
@@ -162,7 +167,7 @@ fun EditScreen(
                     if (isRepeating) "By the repeat" else "None",
                     today,
                     onPick = { dialog = ItemDialog.DUE },
-                    onClear = { due = null },
+                    onClear = { pickDue(null) },
                     about = if (due != null) "Until the next reset" else null,
                 )
             }
@@ -184,7 +189,7 @@ fun EditScreen(
     val close = { dialog = null }
     when (dialog) {
         ItemDialog.LAST -> DayDialog(last ?: today, today.minusYears(MOST_YEARS_AGO)..today, { last = it }, close)
-        ItemDialog.DUE -> DayDialog(due ?: item?.nextDue?.takeIf { it.isAfter(today) } ?: today, today.minusYears(1)..today.plusYears(30), { due = it }, close)
+        ItemDialog.DUE -> DayDialog(due ?: item?.nextDue?.takeIf { it.isAfter(today) } ?: today, today.minusYears(1)..today.plusYears(30), pickDue, close)
         ItemDialog.DELETE -> Question("Delete ${item?.name}?", "Its history goes with it.", "Delete", onDelete, close)
         ItemDialog.DISCARD -> Question("Leave without saving?", "What you changed here will be lost.", "Leave", onBack, close)
         null -> Unit

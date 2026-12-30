@@ -184,6 +184,23 @@ class ScreensTest {
     }
 
     @Test
+    fun `a due date that comes back with a removed day shows, and can be cleared`() {
+        var item by mutableStateOf(Item(1, "Dentist", due = LocalDate.of(2027, 1, 10), created = today).reset(today))
+        compose.setContent { AppTheme { EditScreen(item, today, { edit = it }, { item = it(item) }, {}, { isLeft = true }) } }
+        tapIcon("Remove Wed, Dec 30")
+        compose.onNodeWithText("Sun, Jan 10").assertIsDisplayed()
+        tap("Save")
+        assertEquals(LocalDate.of(2027, 1, 10), edit!!(item).due)
+
+        tapIcon("Clear: Due date")
+        compose.onNodeWithText("Sun, Jan 10").assertDoesNotExist()
+        tap("Save")
+        assertNull(edit!!(item).due)
+        tapIcon("Back")
+        assertFalse("there is something to lose", isLeft)
+    }
+
+    @Test
     fun `deleting asks first`() {
         open(plant)
         tapIcon("Delete")
