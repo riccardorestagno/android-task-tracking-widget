@@ -1,0 +1,77 @@
+# Merging develop into main publishes a version: a GitHub Release (v0.4.0) with the app to install.
+# A release from develop raises the minor number, a hotfix/ the patch, and a pull request
+# labelled release:major the major.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # every tag, to find the latest version
+      - name: Work out the version
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          # Running an old release again would publish its old code as the newest version
+          if [ -n "$latest" ] && ! git merge-base --is-ancestor "$latest" "$GITHUB_SHA^"; then
+            echo "::error::$latest already has this code or newer. Nothing is published."
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "${latest:-v0.0.0}"
+          major=${major#v}
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0] // {}')
+          if jq -e 'any(.labels[]?; .name == "release:major")' <<< "$pr" > /dev/null; then
+            version="$((major + 1)).0.0"
+          elif [ "$(jq -r '.head.ref // ""' <<< "$pr")" = develop ]; then
+            version="$major.$((minor + 1)).0"
+          else
+            version="$major.$minor.$((patch + 1))"
+          fi
+          echo "${latest:-no version yet} -> v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+          path: app
+      # The app looks for updates under this tag and file name (Updates.kt)
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mv app/*.apk "last-done-$VERSION.apk"
+          gh release create "v$VERSION" "last-done-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

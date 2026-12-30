@@ -1,0 +1,13 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+*.iml
+*.apk
+
+# The signing key and its password stay on your own computer, in signing/
+/signing/
+*.jks
+*.keystore
+keystore.properties

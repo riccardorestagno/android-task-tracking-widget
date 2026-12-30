@@ -1,0 +1,73 @@
+# Checks every pull request into develop or main, and builds the app that release.yml publishes.
+# It also runs on develop itself: GitHub shares only the default branch's cache with the others, and
+# without it every run downloads all libraries again, until Maven Central refuses (429).
+#
+# The repository's plan may not make these checks required, so a red ✗ on a pull
+# request means: don't merge it.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_call:
+    inputs:
+      version:
+        description: The version being released (1.4.0). Signs the app with the release key and uploads it
+        type: string
+        default: ""
+    secrets:
+      SIGNING_KEY:
+        required: false
+      SIGNING_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # The copy of Android that the tests run on, 250 MB
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Unpack the release key
+        if: inputs.version != ''
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::Add the SIGNING_KEY and SIGNING_PASSWORD secrets first (README, Releases): a phone only installs an update signed with the same key."
+            exit 1
+          fi
+          base64 -d <<< "$SIGNING_KEY" > "$RUNNER_TEMP/release.keystore"
+          echo "SIGNING_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Lint, test and build
+        env:
+          APP_VERSION: ${{ inputs.version }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: ./gradlew lintRelease testDebugUnitTest assembleRelease
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: reports
+          path: app/build/reports
+      - uses: actions/upload-artifact@v7
+        if: inputs.version != ''
+        with:
+          name: app
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
