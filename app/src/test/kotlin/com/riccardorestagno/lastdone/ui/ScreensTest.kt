@@ -2,7 +2,9 @@ package com.riccardorestagno.lastdone.ui
 
 import android.app.NotificationManager
 import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -64,7 +66,14 @@ class ScreensTest {
     fun speakEnglish() = Locale.setDefault(Locale.US)
 
     private fun open(item: Item?) = compose.setContent {
-        AppTheme { ItemScreen(item, today, { edit = it }, { history = it }, { isDeleted = true }, { isLeft = true }) }
+        AppTheme { EditScreen(item, today, { edit = it }, { history = it }, { isDeleted = true }, { isLeft = true }) }
+    }
+
+    /** Shows an item's page, which changes the item as the app does. Returns the item as it is now. */
+    private fun visit(item: Item, onEdit: () -> Unit = {}): () -> Item {
+        var shown by mutableStateOf(item)
+        compose.setContent { AppTheme { ItemScreen(shown, today, { shown = it(shown) }, onEdit, { isLeft = true }) } }
+        return { shown }
     }
 
     /** With PICTURES=1 the screen is kept in app/build/pictures. */
@@ -127,9 +136,8 @@ class ScreensTest {
     }
 
     @Test
-    fun `the history lists each reset, and one can be removed`() {
+    fun `a day can be removed from the history`() {
         open(plant)
-        compose.onNodeWithText("Done 2 times").assertIsDisplayed()
         picture("edit")
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Sun, Dec 13"))
         compose.onNodeWithText("after 2w").assertExists()
@@ -138,10 +146,58 @@ class ScreensTest {
     }
 
     @Test
-    fun `done today adds to the history`() {
-        open(plant)
+    fun `an item is marked as done on its page, and that can be undone`() {
+        val fertilizer = Item(2, "Fertilize plant", "Half a cap", Repeat(3, RepeatUnit.MONTH), created = today, resets = listOf(LocalDate.of(2026, 9, 26)))
+        val now = visit(fertilizer)
+        for (text in listOf("3 months", "since Sep 26", "Dec 26, 4d late", "Every 3 months", "Half a cap", "Sat, Sep 26")) compose.onNodeWithText(text).assertExists(text)
+        picture("item-due")
+
         tap("Done today")
-        assertEquals(listOf(today) + plant.resets, history!!(plant).resets)
+        assertEquals(fertilizer.reset(today), now())
+        compose.onNodeWithText("Last time was Sep 26").assertIsDisplayed()
+        compose.onNodeWithText("Mar 30").assertIsDisplayed()
+        compose.onNodeWithText("after 3m").assertExists()
+        picture("item-done")
+
+        tap("Undo")
+        assertEquals(fertilizer, now())
+        compose.onNodeWithText("Done today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item without a due date says only what there is`() {
+        var isEditing = false
+        visit(Item(3, "Haircut", created = today)) { isEditing = true }
+        compose.onNodeWithText("Not done yet").assertIsDisplayed()
+        for (absent in listOf("Due", "Note", "History")) compose.onNodeWithText(absent).assertDoesNotExist()
+        picture("item-new")
+        tap("Edit")
+        assertTrue(isEditing)
+    }
+
+    @Test
+    fun `another day can be added on an item's page`() {
+        val now = visit(plant)
+        tap("Done on another day")
+        tap("OK")
+        assertEquals("the day that is picked at first", plant.reset(today), now())
+    }
+
+    @Test
+    fun `a due date that comes back with a removed day shows, and can be cleared`() {
+        var item by mutableStateOf(Item(1, "Dentist", due = LocalDate.of(2027, 1, 10), created = today).reset(today))
+        compose.setContent { AppTheme { EditScreen(item, today, { edit = it }, { item = it(item) }, {}, { isLeft = true }) } }
+        tapIcon("Remove Wed, Dec 30")
+        compose.onNodeWithText("Sun, Jan 10").assertIsDisplayed()
+        tap("Save")
+        assertEquals(LocalDate.of(2027, 1, 10), edit!!(item).due)
+
+        tapIcon("Clear: Due date")
+        compose.onNodeWithText("Sun, Jan 10").assertDoesNotExist()
+        tap("Save")
+        assertNull(edit!!(item).due)
+        tapIcon("Back")
+        assertFalse("there is something to lose", isLeft)
     }
 
     @Test
@@ -164,19 +220,19 @@ class ScreensTest {
     }
 
     @Test
-    fun `the list opens, adds and marks as done`() {
+    fun `the list opens and adds, and has nothing that marks as done`() {
         val calls = mutableListOf<String>()
+        val late = plant.copy(id = 3, name = "Clean the filter of the coffee machine and put it back", repeat = Repeat(2, RepeatUnit.DAY))
         compose.setContent {
             AppTheme {
-                ListScreen(listOf(plant), today, { calls += "open $it" }, { calls += "add" }, { calls += "settings" }, { id, isDone -> calls += "done $id $isDone" })
+                ListScreen(listOf(plant, plant.copy(id = 2, name = "Haircut", repeat = null), late), today, { calls += "open $it" }, { calls += "add" }, { calls += "settings" })
             }
         }
         picture("list")
         tap("Water plant")
         tapIcon("Add an item")
         tapIcon("Settings and widgets")
-        tapIcon("Water plant, done today")
-        assertEquals(listOf("open 1", "add", "settings", "done 1 true"), calls)
+        assertEquals(listOf("open 1", "add", "settings"), calls)
     }
 
     @Test
@@ -197,9 +253,9 @@ class ScreensTest {
         tap("OK")
         assertEquals(0xFF123456.toInt(), look.background)
 
-        compose.onNodeWithText("Bars").performScrollTo()
-        tap("Bars")
-        assertFalse(look.hasBars)
+        compose.onNodeWithText("Title and + button").performScrollTo()
+        tap("Title and + button")
+        assertFalse(look.hasHeader)
     }
 
     @Test
@@ -230,7 +286,7 @@ class ScreensTest {
     fun `an update that is ready can be installed from the list`() {
         var isTapped = false
         compose.setContent {
-            AppTheme { ListScreen(listOf(plant), today, {}, {}, {}, { _, _ -> }, Update(Version(1, 3, 0)), { isTapped = true }) }
+            AppTheme { ListScreen(listOf(plant), today, {}, {}, {}, Update(Version(1, 3, 0)), { isTapped = true }) }
         }
         picture("update")
         compose.onNodeWithText("Version 1.3.0 is ready").assertIsDisplayed()

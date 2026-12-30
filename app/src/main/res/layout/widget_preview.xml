@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the launcher's widget picker shows, with made-up items. -->
+<!-- What the launcher's widget picker shows, with made-up items. A launcher refuses a plain View, so the lines are pictures. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/forest"
+    android:background="@color/graphite"
     android:orientation="vertical"
     android:padding="16dp"
     tools:ignore="HardcodedText,Overdraw">
@@ -13,11 +13,18 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:text="1 due"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:textColor="@color/graphite_text"
+        android:textSize="17sp" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="#28EDEEEE"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,27 +38,24 @@
             android:layout_weight="1"
             android:maxLines="1"
             android:text="Water plant"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
+            android:textColor="@color/graphite_text"
+            android:textSize="17sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="1w 1d"
-            android:textColor="#FFFFFF"
+            android:textColor="#F0A08A"
             android:textSize="15sp" />
     </LinearLayout>
 
-    <ProgressBar
-        style="@android:style/Widget.ProgressBar.Horizontal"
+    <ImageView
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="4dp"
-        android:progress="100"
-        android:progressBackgroundTint="#38FFFFFF"
-        android:progressDrawable="@drawable/bar"
-        android:progressTint="@color/straw" />
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="#28EDEEEE"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -65,27 +69,24 @@
             android:layout_weight="1"
             android:maxLines="1"
             android:text="Haircut"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
+            android:textColor="@color/graphite_text"
+            android:textSize="17sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="3w"
-            android:textColor="#FFFFFF"
+            android:textColor="#C8EDEEEE"
             android:textSize="15sp" />
     </LinearLayout>
 
-    <ProgressBar
-        style="@android:style/Widget.ProgressBar.Horizontal"
+    <ImageView
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="4dp"
-        android:progress="75"
-        android:progressBackgroundTint="#38FFFFFF"
-        android:progressDrawable="@drawable/bar"
-        android:progressTint="#C8FFFFFF" />
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="#28EDEEEE"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -99,15 +100,15 @@
             android:layout_weight="1"
             android:maxLines="1"
             android:text="Call grandma"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
+            android:textColor="@color/graphite_text"
+            android:textSize="17sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="2w 3d"
-            android:textColor="#FFFFFF"
+            android:textColor="#C8EDEEEE"
             android:textSize="15sp" />
     </LinearLayout>
 </LinearLayout>

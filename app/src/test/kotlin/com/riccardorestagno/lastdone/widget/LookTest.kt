@@ -36,22 +36,16 @@ class LookTest {
 
     @Test
     fun `a preset changes the colors and keeps the other choices`() {
-        val look = WidgetLook(corners = 0, textSize = 130, shown = Shown.DUE, hasBars = false, usesWallpaper = true)
+        val look = WidgetLook(corners = 0, textSize = 130, shown = Shown.DUE, hasHeader = false, usesWallpaper = true)
         assertEquals(look.copy(background = paper.background, text = paper.text, accent = paper.accent, usesWallpaper = false), Preset.PAPER.on(look))
     }
 
     @Test
-    fun `the mark on an accent stands out`() {
-        assertEquals(Color.BLACK, readableOn(0xFFEFDD71.toInt()))
-        assertEquals(Color.WHITE, readableOn(0xFF1F6F43.toInt()))
-    }
-
-    @Test
     fun `each widget keeps its own look, and a new one starts with the latest`() {
-        assertEquals(WidgetLook(), looks[1])
+        assertEquals(LookStore.FIRST, looks[1])
         looks.settle(1)
         looks[2] = paper
-        assertEquals(WidgetLook(), looks[1])
+        assertEquals(LookStore.FIRST, looks[1])
         assertEquals(paper, looks[2])
         assertEquals(paper, looks[3])
         assertEquals("they are kept", paper, LookStore(context)[2])
@@ -81,5 +75,11 @@ class LookTest {
             assertTrue("$id $part", "\"$part\":" in saved.getString(id, null)!!)
         }
         assertEquals("written by 0.0.1", WidgetLook(opacity = 40), looks[2])
+    }
+
+    @Test
+    fun `a look that still has bars and details keeps the rest`() {
+        context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE).edit { putString("1", """{"opacity":40,"corners":8,"hasBars":true,"hasDetails":false}""") }
+        assertEquals("written by 0.1.0", WidgetLook(opacity = 40, corners = 8), looks[1])
     }
 }

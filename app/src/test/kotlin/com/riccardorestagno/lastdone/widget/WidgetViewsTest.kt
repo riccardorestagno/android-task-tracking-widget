@@ -1,14 +1,20 @@
 package com.riccardorestagno.lastdone.widget
 
+import android.app.Activity
+import android.app.Application
 import android.appwidget.AppWidgetHostView
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Shader
+import android.os.Looper
 import android.os.Parcel
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
@@ -22,6 +28,7 @@ import com.riccardorestagno.lastdone.domain.Item
 import com.riccardorestagno.lastdone.domain.Repeat
 import com.riccardorestagno.lastdone.domain.RepeatUnit
 import java.io.File
+import java.time.Duration
 import java.time.LocalDate
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -30,6 +37,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -59,25 +67,23 @@ class WidgetViewsTest {
     @Before
     fun speakEnglish() = Locale.setDefault(Locale.US)
 
-    private fun show(look: WidgetLook = WidgetLook(), width: Int = 380, height: Int = 700, items: List<Item> = this.items): AppWidgetHostView {
+    private fun show(look: WidgetLook = WidgetLook(), width: Int = 380, height: Int = 700, items: List<Item> = this.items, openItem: Long? = null): AppWidgetHostView {
         val density = context.resources.displayMetrics.density
         val host = AppWidgetHostView(context).apply { setAppWidget(0, null) }
-        // Android's own code: Robolectric puts a shorter one in its place, which leaves lists out.
-        val views = WidgetViews(context, look, WidgetSize(width, height)).build(items, today)
-        directlyOn<Any?, AppWidgetHostView>(host, AppWidgetHostView::class.java, "updateAppWidget", ClassParameter.from(RemoteViews::class.java, views))
-        val room = FrameLayout(context).apply { addView(host, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
-        repeat(2) {
-            room.measure(exactly(width * density), exactly(height * density))
-            room.layout(0, 0, room.measuredWidth, room.measuredHeight)
-            shadowOf(android.os.Looper.getMainLooper()).idle()
+        val page = Robolectric.buildActivity(Activity::class.java).setup().get()
+        page.addContentView(host, ViewGroup.LayoutParams((width * density).toInt(), (height * density).toInt()))
+        // An item opens in a widget that is there already: the launcher changes its views and keeps where it was scrolled to.
+        for (open in listOfNotNull(0L, openItem)) {
+            val views = WidgetViews(context, look, WidgetSize(width, height), widgetId = 5).build(items, today, open)
+            // Android's own code: Robolectric puts a shorter one in its place, which leaves lists out.
+            directlyOn<Any?, AppWidgetHostView>(host, AppWidgetHostView::class.java, "updateAppWidget", ClassParameter.from(RemoteViews::class.java, views))
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         }
         return host
     }
 
-    private fun exactly(size: Float) = View.MeasureSpec.makeMeasureSpec(size.toInt(), View.MeasureSpec.EXACTLY)
-
     /** Paints it over a made-up wallpaper. With PICTURES=1 the picture is kept in app/build/pictures. */
-    private fun AppWidgetHostView.paint(name: String): Bitmap = createBitmap(width, height).also { picture ->
+    private fun View.paint(name: String): Bitmap = createBitmap(width, height).also { picture ->
         val canvas = Canvas(picture)
         val wallpaper = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), 0xFF3B5B8C.toInt(), 0xFFB46A55.toInt(), Shader.TileMode.CLAMP)
         canvas.drawPaint(Paint().apply { shader = wallpaper })
@@ -109,18 +115,8 @@ class WidgetViewsTest {
         val host = show(width = 130, height = 60)
         assertFalse(host.findViewById<View>(R.id.header).isVisible)
         assertEquals("Water plant", host.rows()[0].words(R.id.name))
-        assertEquals("1w 1d", host.rows()[0].words(R.id.due))
+        assertEquals("1w 1d", host.rows()[0].words(R.id.since_below))
         assertEquals("nothing of the name is cut", 0, host.rows()[0].findViewById<TextView>(R.id.name).layout.let { it.getEllipsisCount(it.lineCount - 1) })
-    }
-
-    @Test
-    fun `a ring is empty until the item is done`() {
-        val picture = show(WidgetLook(background = Color.RED, hasHeader = false)).let { host ->
-            val ring = host.rows()[0].findViewById<View>(R.id.ring)
-            createBitmap(ring.width, ring.height).also { ring.draw(Canvas(it)) }
-        }
-        assertEquals(0, Color.alpha(picture.getPixel(picture.width / 2, picture.height / 2)))
-        assertTrue(Color.alpha(picture.getPixel(picture.width / 2, picture.height / 24)) > 100)
     }
 
     @Test
@@ -131,24 +127,54 @@ class WidgetViewsTest {
             listOf("Water plant", "Go to the gym", "Change the water filter of the coffee machine", "Fertilize plant", "Clean the oven", "Call grandma", "Haircut"),
             host.rows().map { it.words(R.id.name) },
         )
-        assertEquals("1d late", host.rows()[0].words(R.id.due))
+        assertEquals("1w 1d", host.rows()[0].words(R.id.since))
+        assertTrue("nothing is open", host.rows().none { it.findViewById<View>(R.id.details).isVisible })
     }
 
     @Test
-    fun `what is only tracked has no bar and no due date`() {
-        val haircut = show().rows().last()
-        assertEquals("3w", haircut.words(R.id.since))
-        assertEquals("Last Dec 9", haircut.words(R.id.due))
-        assertEquals("", haircut.words(R.id.extra))
-        assertFalse(haircut.findViewById<View>(R.id.bar).isVisible)
+    fun `an item opens in place, with what there is to know and a way into the app`() {
+        fun open(id: Long) = show(openItem = id).also { it.paint("open-$id") }.rows().single { it.findViewById<View>(R.id.details).isVisible }
+        assertEquals("Last done Dec 22\nDue Dec 29, 1d late\nEvery week", open(1).words(R.id.facts))
+        assertEquals("Last done Nov 20\nDue Jan 20\nEvery 2 months\nThe one under the sink", open(2).words(R.id.facts))
+        assertEquals("Last done Dec 9\nNo due date", open(3).words(R.id.facts))
+        assertEquals("Not done yet\nNo due date", open(7).words(R.id.facts))
+        val low = show(height = 200, openItem = 2).rows().single { it.findViewById<View>(R.id.details).isVisible }
+        assertEquals("a low widget leaves the rest to the item's page", "Last done Nov 20\nDue Jan 20", low.words(R.id.facts))
+        assertEquals("Open Water plant", open(1).findViewById<View>(R.id.open).contentDescription)
+    }
+
+    /** On newer versions the launcher also counts the taps, with a service that the tests don't have. */
+    @Test
+    @Config(sdk = [31])
+    fun `a tap on a row shows its details, another one hides them, and Open leads into the app`() {
+        fun sent(tap: (ListView) -> Unit): Intent {
+            tap(show(openItem = 1).findViewById(R.id.list))
+            return shadowOf(context as Application).nextStartedActivity
+        }
+        fun tapRow(index: Int) = sent { it.performItemClick(it.getChildAt(index), index, it.getItemIdAtPosition(index)) }
+        for ((index, item) in listOf(0 to 0L, 1 to 4L)) {
+            val intent = tapRow(index)
+            assertEquals(5, intent.getIntExtra("widget", 0))
+            assertEquals(item, intent.getLongExtra("item", -1))
+        }
+        val open = sent { it.getChildAt(0).findViewById<View>(R.id.open).performClick() }
+        assertFalse(open.hasExtra("widget"))
+        assertEquals(1, open.getLongExtra("item", -1))
     }
 
     @Test
-    fun `a ring says what a tap on it does`() {
-        val rows = show().rows()
-        assertEquals("Mark Water plant as done today", rows[0].findViewById<View>(R.id.tick).contentDescription)
-        assertEquals("Undo Go to the gym", rows[1].findViewById<View>(R.id.tick).contentDescription)
-        assertTrue(rows[1].findViewById<View>(R.id.check).isVisible)
+    fun `the details fit in a widget of any size, with every text size`() {
+        for ((width, height) in listOf(130 to 200, 180 to 200, 180 to 420, 250 to 200, 380 to 180, 380 to 420)) for (textSize in listOf(80, 100, 160)) {
+            val host = show(WidgetLook(textSize = textSize), width, height, openItem = 2)
+            host.paint("open-${width}x$height-$textSize")
+            val row = host.rows().single { it.findViewById<View>(R.id.details).isVisible }
+            val list = host.findViewById<ListView>(R.id.list)
+            val button = listOf(R.id.open, R.id.open_below).map { row.findViewById<TextView>(it) }.single { it.isVisible }
+            assertEquals("$width x $height at $textSize %: the button's word is whole", "Open".length to 0, button.layout.getLineEnd(0) to button.layout.getEllipsisCount(0))
+            val onList = Rect().also { list.offsetDescendantRectToMyCoords(button, it) }
+            // Taller details than the widget start at their top.
+            if (row.height <= list.height) assertTrue("$width x $height at $textSize %: it scrolled to the button", onList.top + button.height <= list.height)
+        }
     }
 
     @Test
@@ -173,11 +199,11 @@ class WidgetViewsTest {
     }
 
     @Test
-    fun `parts can be turned off`() {
-        val host = show(WidgetLook(hasHeader = false, hasBars = false, hasDetails = false, corners = 0))
+    fun `the header can be turned off`() {
+        val host = show(WidgetLook(hasHeader = false, corners = 0))
         assertFalse(host.findViewById<View>(R.id.header).isVisible)
-        assertFalse(host.rows()[0].findViewById<View>(R.id.bar).isVisible)
-        assertFalse(host.rows()[0].findViewById<View>(R.id.details).isVisible)
+        assertFalse("no line at the top", host.rows()[0].findViewById<View>(R.id.line).isVisible)
+        assertTrue(host.rows()[1].findViewById<View>(R.id.line).isVisible)
         host.paint("plain")
     }
 
@@ -205,6 +231,19 @@ class WidgetViewsTest {
         assertTrue(host.findViewById<View>(R.id.empty).isVisible)
         assertEquals("Tap to add the first thing", host.words(R.id.empty))
         assertEquals("Nothing due", show(WidgetLook(shown = Shown.DUE), items = items.filter { it.isOnlyTracked }).words(R.id.empty))
+    }
+
+    /** A launcher refuses a whole layout over one view that it doesn't allow, such as a plain View. */
+    @Test
+    fun `the pictures for the picker and while loading can be drawn by a launcher`() {
+        for ((name, layout) in listOf("picker" to R.layout.widget_preview, "loading" to R.layout.widget_loading)) {
+            val room = FrameLayout(context)
+            room.addView(RemoteViews(context.packageName, layout).apply(context, room))
+            val (width, height) = listOf(300, 220).map { (it * context.resources.displayMetrics.density).toInt() }
+            room.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            room.layout(0, 0, width, height)
+            room.paint(name)
+        }
     }
 
     @Test

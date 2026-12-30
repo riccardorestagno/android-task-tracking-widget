@@ -10,7 +10,10 @@ import kotlinx.serialization.json.Json
 /** Which items a widget lists. */
 enum class Shown(val words: String) { ALL("Everything"), DUE("Only what's due"), TRACKED("Only without a due date") }
 
-/** How one widget looks. Each widget on the Home screen has its own. Colors are opaque ARGB. */
+/**
+ * How one widget looks. Each widget on the Home screen has its own. Colors are opaque ARGB.
+ * The defaults fill in what version 0.0.1 left out of a saved look. A new widget starts with [LookStore.FIRST].
+ */
 @Serializable
 data class WidgetLook(
     val background: Int = 0xFF03642B.toInt(),
@@ -26,8 +29,6 @@ data class WidgetLook(
     val textSize: Int = 100,
     val shown: Shown = Shown.ALL,
     val hasHeader: Boolean = true,
-    val hasBars: Boolean = true,
-    val hasDetails: Boolean = true,
 ) {
     companion object {
         val CORNERS = 0..48
@@ -36,7 +37,7 @@ data class WidgetLook(
 }
 
 /** The colors a widget is painted with, worked out from its look. */
-data class Palette(val background: Int, val text: Int, val softText: Int, val track: Int, val accent: Int, val onAccent: Int)
+data class Palette(val background: Int, val text: Int, val softText: Int, val line: Int, val accent: Int)
 
 fun WidgetLook.palette(context: Context): Palette {
     val isNight = context.resources.configuration.isNightModeActive
@@ -48,18 +49,14 @@ fun WidgetLook.palette(context: Context): Palette {
         background = ColorUtils.setAlphaComponent(ground, opacity.coerceIn(0, 100) * 255 / 100),
         text = ink,
         softText = ColorUtils.setAlphaComponent(ink, 0xC8),
-        track = ColorUtils.setAlphaComponent(ink, 0x38),
+        line = ColorUtils.setAlphaComponent(ink, 0x28),
         accent = mark,
-        onAccent = readableOn(mark),
     )
 }
 
-/** Black or white, whichever reads better on a color. */
-fun readableOn(color: Int): Int =
-    if (ColorUtils.calculateContrast(Color.BLACK, color) >= ColorUtils.calculateContrast(Color.WHITE, color)) Color.BLACK else Color.WHITE
-
 /** Looks to start from. */
 enum class Preset(val words: String, private val look: WidgetLook) {
+    GRAPHITE("Graphite", WidgetLook(background = 0xFF1A1C1D.toInt(), text = 0xFFEDEEEE.toInt(), accent = 0xFFF0A08A.toInt())),
     FOREST("Forest", WidgetLook()),
     MIDNIGHT("Midnight", WidgetLook(background = 0xFF101820.toInt(), accent = 0xFF8AB4F8.toInt())),
     BLACK("Black", WidgetLook(background = Color.BLACK, accent = 0xFFDEC63F.toInt())),
@@ -89,7 +86,7 @@ class LookStore(context: Context) {
         encodeDefaults = true
     }
 
-    operator fun get(widgetId: Int): WidgetLook = read("$widgetId") ?: read(LATEST) ?: WidgetLook()
+    operator fun get(widgetId: Int): WidgetLook = read("$widgetId") ?: read(LATEST) ?: FIRST
 
     operator fun set(widgetId: Int, look: WidgetLook) {
         val text = json.encodeToString(look)
@@ -116,7 +113,9 @@ class LookStore(context: Context) {
     private fun read(key: String): WidgetLook? =
         saved.getString(key, null)?.let { runCatching { json.decodeFromString<WidgetLook>(it) }.getOrNull() }
 
-    private companion object {
-        const val LATEST = "latest"
+    companion object {
+        /** The look of the first widget. */
+        val FIRST = Preset.GRAPHITE.on(WidgetLook())
+        private const val LATEST = "latest"
     }
 }

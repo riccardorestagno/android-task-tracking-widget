@@ -89,8 +89,6 @@ fun LookControls(look: WidgetLook, onChange: (WidgetLook) -> Unit, onCancel: () 
                 Shown.entries.forEach { FilterChip(look.shown == it, { onChange(look.copy(shown = it)) }, { Text(it.words) }) }
             }
             SwitchLine("Title and + button", look.hasHeader, { onChange(look.copy(hasHeader = it)) })
-            SwitchLine("Bars", look.hasBars, { onChange(look.copy(hasBars = it)) })
-            SwitchLine("Due date, repeat and note", look.hasDetails, { onChange(look.copy(hasDetails = it)) })
         }
     }
 

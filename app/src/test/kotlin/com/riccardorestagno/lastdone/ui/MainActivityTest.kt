@@ -20,6 +20,8 @@ import java.time.LocalDate
 import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,15 +56,17 @@ class MainActivityTest {
             assertEquals(Item(id = stored().single().id, name = "Haircut", created = today, resets = listOf(today)), stored().single())
 
             compose.onNodeWithText("Haircut").performClick()
-            waitFor("Edit item")
-            compose.onNodeWithText("Undo today").performClick()
+            waitFor("Undo")
+            compose.onNodeWithText("Undo").performClick()
             waitFor("Not done yet")
+            compose.onNodeWithText("Edit").performClick()
+            waitFor("Edit item")
             compose.onNodeWithText("Note (optional)").performTextInput("Short")
             compose.onNodeWithText("Save").performClick()
             waitFor("Short")
             assertEquals(Item(id = stored().single().id, name = "Haircut", note = "Short", created = today), stored().single())
 
-            compose.onNodeWithText("Haircut").performClick()
+            compose.onNodeWithText("Edit").performClick()
             waitFor("Edit item")
             compose.onNodeWithContentDescription("Delete").performClick()
             compose.onNodeWithText("Delete").performClick()
@@ -91,6 +95,31 @@ class MainActivityTest {
             compose.onNodeWithText("Hair").assertIsDisplayed()
             scenario.recreate()
             compose.onNodeWithText("Hair").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Back from an item goes to where it was opened`() {
+        val id = runBlocking { store.add(Item(name = "Haircut", created = today)) }
+        fun ActivityScenario<MainActivity>.goBack() = onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context, itemId = id)).use { scenario ->
+            waitFor("Done today")
+            scenario.onActivity { activity ->
+                activity.onBackPressedDispatcher.onBackPressed()
+                assertTrue("the widget", activity.isFinishing)
+            }
+        }
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context)).use { scenario ->
+            waitFor("Haircut")
+            compose.onNodeWithText("Haircut").performClick()
+            waitFor("Done today")
+            compose.onNodeWithText("Edit").performClick()
+            waitFor("Edit item")
+            scenario.goBack()
+            waitFor("Done today")
+            scenario.goBack()
+            waitFor("Last done")
+            scenario.onActivity { assertFalse("the list", it.isFinishing) }
         }
     }
 

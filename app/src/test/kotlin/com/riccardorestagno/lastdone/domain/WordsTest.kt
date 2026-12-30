@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -34,30 +35,40 @@ class WordsTest {
     }
 
     @Test
+    fun `an item's own page has the span in whole words`() {
+        assertEquals("1 day", longSpan(today.minusDays(1), today))
+        assertEquals("1 week 1 day", longSpan(today.minusDays(8), today))
+        assertEquals("2 weeks", longSpan(today.minusDays(14), today))
+        assertEquals("3 months 1 week", longSpan(LocalDate.of(2026, 9, 21), today))
+        assertEquals("1 year 1 month", longSpan(LocalDate.of(2025, 11, 14), today))
+    }
+
+    @Test
     fun `it says when something is due`() {
-        fun due(day: LocalDate) = Item(name = "Dentist", due = day, created = today).whenWords(today)
-        assertEquals("1w 1d late", due(today.minusDays(8)))
-        assertEquals("Due today", due(today))
-        assertEquals("Due tomorrow", due(today.plusDays(1)))
-        assertEquals("Due in 6 days", due(today.plusDays(6)))
-        assertEquals("Due Jan 9", due(today.plusDays(10)))
-        assertEquals("Due Nov 14, 2027", due(LocalDate.of(2027, 11, 14)))
+        fun due(day: LocalDate) = Item(name = "Dentist", due = day, created = today).dueWords(today)
+        assertEquals("Dec 22, 1w 1d late", due(today.minusDays(8)))
+        assertEquals("today", due(today))
+        assertEquals("tomorrow", due(today.plusDays(1)))
+        assertEquals("in 6 days", due(today.plusDays(6)))
+        assertEquals("Jan 9", due(today.plusDays(10)))
+        assertEquals("Nov 14, 2027", due(LocalDate.of(2027, 11, 14)))
     }
 
     @Test
     fun `what is only tracked says when it was last done`() {
         val item = Item(name = "Haircut", created = today)
-        assertEquals("Not done yet", item.whenWords(today))
+        assertNull(item.dueWords(today))
+        assertEquals("Not done yet", item.lastWords(today))
         assertEquals("New", item.sinceWords(today))
-        assertEquals("Done today", item.reset(today).whenWords(today))
+        assertEquals("Done today", item.reset(today).lastWords(today))
         assertEquals("Today", item.reset(today).sinceWords(today))
-        assertEquals("Last Dec 9", item.withReset(LocalDate.of(2026, 12, 9)).whenWords(today))
+        assertEquals("Last done Dec 9", item.withReset(LocalDate.of(2026, 12, 9)).lastWords(today))
     }
 
     @Test
     fun `a repeat reads like a sentence`() {
-        assertEquals("every week", Repeat(1, RepeatUnit.WEEK).words())
-        assertEquals("every 3 months", Repeat(3, RepeatUnit.MONTH).words())
+        assertEquals("Every week", Repeat(1, RepeatUnit.WEEK).words())
+        assertEquals("Every 3 months", Repeat(3, RepeatUnit.MONTH).words())
     }
 
     @Test

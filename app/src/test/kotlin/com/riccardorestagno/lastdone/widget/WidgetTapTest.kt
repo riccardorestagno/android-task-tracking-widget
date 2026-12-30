@@ -1,12 +1,18 @@
 package com.riccardorestagno.lastdone.widget
 
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.view.View
+import android.widget.ListView
+import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.riccardorestagno.lastdone.App
+import com.riccardorestagno.lastdone.R
 import com.riccardorestagno.lastdone.app
 import com.riccardorestagno.lastdone.context
 import com.riccardorestagno.lastdone.domain.Item
@@ -31,21 +37,40 @@ class WidgetTapTest {
     }
 
     @Test
-    fun `a tap on a ring marks the item done, and the next one takes it back`() {
-        val id = runBlocking { app.store.add(Item(name = "Water plant", created = LocalDate.now())) }
-        for (isDone in listOf(true, false)) {
-            tap(WidgetTap.done(id, isDone))
-            val sent = shadowOf(app).broadcastIntents.last()
-            assertEquals(ComponentName(context, WidgetTap.DoneReceiver::class.java), sent.component)
-            runBlocking {
-                app.store.setDone(id, sent.getBooleanExtra("set-done", !isDone), LocalDate.now())
-                assertEquals(isDone, app.store.get(id)!!.isDoneOn(LocalDate.now()))
-            }
-        }
+    fun `a tap on a row stays on the Home screen`() {
+        tap(WidgetTap.details(widgetId = 3, itemId = 7))
+        assertEquals(ComponentName(context, WidgetTap.DetailsReceiver::class.java), shadowOf(app).broadcastIntents.last().component)
+        assertNull(shadowOf(app).nextStartedActivity)
     }
 
     @Test
-    fun `a tap on a row opens that item`() {
+    fun `the details show in the widget that was tapped, until something changes`() {
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        val (tapped, other) = List(2) { manager.createWidget(LastDoneWidget::class.java, R.layout.widget) }
+        // Android fills the list only of a widget that hangs in a launcher.
+        for (id in listOf(tapped, other)) AppWidgetHostView(context).addView(manager.getViewFor(id))
+        val (plant, _) = runBlocking { listOf("Water plant", "Haircut").map { app.store.add(Item(name = it, created = LocalDate.now())) } }
+        fun openRows(widgetId: Int) = manager.getViewFor(widgetId).findViewById<ListView>(R.id.list).let { list ->
+            (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+                .filter { it.findViewById<View>(R.id.details).isVisible }.map { it.findViewById<TextView>(R.id.name).text.toString() }
+        }
+
+        runBlocking {
+            app.widgets.refresh()
+            app.widgets.open(tapped, plant)
+        }
+        assertEquals(listOf("Water plant"), openRows(tapped))
+        assertEquals(emptyList<String>(), openRows(other))
+
+        runBlocking { app.widgets.resize(tapped) }
+        assertEquals("a launcher can report a size after a tap", listOf("Water plant"), openRows(tapped))
+
+        runBlocking { app.store.change(plant) { it.reset(LocalDate.now()) } }
+        assertEquals(emptyList<String>(), openRows(tapped))
+    }
+
+    @Test
+    fun `Open leads to that item in the app`() {
         tap(WidgetTap.item(7))
         val opened = shadowOf(app).nextStartedActivity
         assertEquals(MainActivity.intent(context, itemId = 7).data, opened.data)
