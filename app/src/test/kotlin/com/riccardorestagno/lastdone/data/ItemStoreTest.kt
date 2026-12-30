@@ -115,6 +115,15 @@ class ItemStoreTest {
     }
 
     @Test
+    fun `two items that look the same are told apart by their history`() = runBlocking {
+        val first = Item(name = "Change filter", created = today, resets = listOf(today.minusDays(5)))
+        val second = first.copy(resets = listOf(today.minusDays(200)))
+        store.add(second)
+        store.merge(listOf(first, second))
+        assertEquals(listOf(second, first), store.all().map { it.copy(id = 0) })
+    }
+
+    @Test
     fun `an undo is remembered, so that done again brings the due date back`() = runBlocking {
         val dentist = plant.copy(due = today.plusDays(16), resets = listOf(today), dueBeforeReset = null)
         val id = store.add(dentist)

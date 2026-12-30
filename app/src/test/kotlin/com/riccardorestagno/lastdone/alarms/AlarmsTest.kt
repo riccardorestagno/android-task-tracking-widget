@@ -93,6 +93,17 @@ class AlarmsTest {
     }
 
     @Test
+    fun `a reminder of version 0_0_1 is kept from being missed too`() {
+        val reminders = ReminderStore(context)
+        val alarms = Alarms(context, reminders)
+        reminders.isOn = true
+        reminders.time = LocalTime.of(9, 0)
+        alarms.schedule(now.withHour(8))
+        assertEquals("not at once", now.withHour(9).toInstant().toEpochMilli(), alarms().first())
+        assertTrue(alarms.takeReminder(now))
+    }
+
+    @Test
     fun `blocked notifications are seen`() {
         val manager = context.getSystemService(NotificationManager::class.java)
         assertTrue(Notifications.areAllowed(context))

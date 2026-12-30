@@ -40,6 +40,8 @@ class Alarms(private val context: Context, private val reminders: ReminderStore)
         manager.set(AlarmManager.RTC, now.nextTimeAt(LocalTime.MIDNIGHT).toMillis(), pending(AlarmReceiver.NEW_DAY))
         val reminder = pending(AlarmReceiver.REMIND)
         if (reminders.isOn) {
+            // Turned on by version 0.0.1, which didn't keep the day
+            if (reminders.lastDay == null) reminders.lastDay = now.dayOfLast(reminders.time)
             // The phone was off at the time, or the app starts before Android has sent it, which can take an hour.
             val isMissed = reminders.lastDay?.isBefore(now.dayOfLast(reminders.time)) == true
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, (if (isMissed) now else now.nextTimeAt(reminders.time)).toMillis(), reminder)

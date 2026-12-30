@@ -2,6 +2,7 @@ package com.riccardorestagno.lastdone.widget
 
 import android.content.Context
 import android.graphics.Color
+import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.riccardorestagno.lastdone.context
@@ -72,8 +73,13 @@ class LookTest {
     /** The defaults can be others in a later version. */
     @Test
     fun `a look is kept whole, also where it is the default`() {
+        val saved = context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE)
+        saved.edit { putString("2", """{"opacity":40}""") }
         looks[1] = WidgetLook()
-        val kept = context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE).getString("1", null)!!
-        for (part in listOf("background", "text", "accent", "opacity", "corners", "textSize", "shown", "hasHeader")) assertTrue(part, "\"$part\":" in kept)
+        looks.settle(2)
+        for (id in listOf("1", "2")) for (part in listOf("background", "text", "accent", "opacity", "corners", "textSize", "shown", "hasHeader")) {
+            assertTrue("$id $part", "\"$part\":" in saved.getString(id, null)!!)
+        }
+        assertEquals("written by 0.0.1", WidgetLook(opacity = 40), looks[2])
     }
 }

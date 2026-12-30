@@ -133,6 +133,23 @@ class ItemTest {
     }
 
     @Test
+    fun `a due date that was set later also stays when more than one day is put right`() {
+        val item = item(due = today.plusDays(10), daysAgo = longArrayOf(0, 5))
+        assertEquals("done yesterday, not today", item.due, item.undoReset(today).withReset(today.minusDays(1)).due)
+
+        val none = item.withoutReset(today).withoutReset(today.minusDays(5))
+        assertEquals(item, none.withReset(today).withReset(today.minusDays(5)))
+        assertEquals(item, none.withReset(today.minusDays(5)).withReset(today))
+    }
+
+    @Test
+    fun `what is done after an undo has met a due date up to that day`() {
+        val undone = item(due = today, daysAgo = longArrayOf(0)).undoReset(today)
+        assertEquals(today, undone.due)
+        assertNull(undone.reset(today).due)
+    }
+
+    @Test
     fun `after an undo, another day or a new due date counts as usual`() {
         val undone = item(due = today.plusDays(16), daysAgo = longArrayOf(0)).undoReset(today)
         assertNull(undone.reset(today.plusDays(1)).due)
@@ -155,6 +172,8 @@ class ItemTest {
         assertEquals(today.minusDays(20), late.undoReset(today.minusDays(2)).due)
 
         assertEquals("a later one stays", today, item(due = today, daysAgo = longArrayOf(50)).withHistoryOf(backup).due)
+        val doneEarly = item(due = today.plusDays(9), daysAgo = longArrayOf(50)).reset(today)
+        assertNull("done early over there", item(due = today.plusDays(9), daysAgo = longArrayOf(50)).withHistoryOf(doneEarly).due)
         assertEquals("older days change nothing", today.minusDays(1), item(due = today.minusDays(1), daysAgo = longArrayOf(1)).withHistoryOf(backup).due)
     }
 }

@@ -36,7 +36,7 @@ data class Item(
     val resets: List<LocalDate> = emptyList(),
     /** The hand-set due date that the newest reset cleared, so that undo can bring it back. */
     val dueBeforeReset: LocalDate? = null,
-    /** A reset that was taken back while a due date set after it stayed. Doing it again leaves that date alone. */
+    /** The newest reset that was taken back while a due date stayed. Doing it again up to that day leaves a later date alone. */
     val undone: LocalDate? = null,
 ) {
     val last: LocalDate? get() = resets.firstOrNull()
@@ -58,22 +58,22 @@ data class Item(
     fun withReset(day: LocalDate): Item = when {
         day in resets -> this
         last?.isAfter(day) == true -> copy(resets = (resets + day).sortedDescending())
-        day == undone -> copy(resets = listOf(day) + resets, undone = null)
+        undone?.isBefore(day) == false && due?.isAfter(day) == true -> copy(resets = listOf(day) + resets, undone = undone.takeIf { it != day })
         else -> copy(resets = listOf(day) + resets, due = null, dueBeforeReset = due, undone = null)
     }
 
     fun withoutReset(day: LocalDate): Item = when {
         day != last -> copy(resets = resets - day)
-        due != null -> copy(resets = resets - day, dueBeforeReset = null, undone = day)
+        due != null -> copy(resets = resets - day, dueBeforeReset = null, undone = undone?.takeIf { it.isAfter(day) } ?: day)
         else -> copy(resets = resets - day, due = dueBeforeReset, dueBeforeReset = null)
     }
 
-    /** Joins a backup's history to this one. A newer reset in it has met a due date up to its day. */
+    /** Joins a backup's history to this one. A newer reset in it has met a due date up to its day, and the one that it cleared there. */
     fun withHistoryOf(backup: Item): Item {
         val all = (resets + backup.resets).distinct().sortedDescending()
         val newest = all.firstOrNull()
         if (newest == last) return copy(resets = all)
-        val isMet = due?.isAfter(newest) == false
+        val isMet = due != null && (!due.isAfter(newest) || due == backup.dueBeforeReset)
         return copy(resets = all, due = due.takeUnless { isMet }, dueBeforeReset = due.takeIf { isMet }, undone = null)
     }
 

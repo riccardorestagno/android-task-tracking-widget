@@ -54,14 +54,18 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
 
     /**
      * For each item of a backup the one here that it is, or null. That is one with its name which no other item
-     * of the backup is: two "Change filter" stay two. Among several, the note tells them apart.
+     * of the backup is: two "Change filter" stay two. Among several, the note and the history tell them apart.
      */
     private fun sameItems(backup: List<Item>, here: List<Item>): List<Item?> {
         val left = here.toMutableList()
-        fun take(isSame: (Item) -> Boolean) = left.find(isSame)?.also(left::remove)
-        fun Item.isNamed(other: Item) = name.equals(other.name, ignoreCase = true)
-        val withNote = backup.map { item -> take { it.isNamed(item) && it.note == item.note } }
-        return backup.zip(withNote) { item, found -> found ?: take { it.isNamed(item) } }
+        val found = arrayOfNulls<Item>(backup.size)
+        fun pair(isSame: (Item, Item) -> Boolean) = backup.forEachIndexed { i, item ->
+            if (found[i] == null) found[i] = left.find { it.name.equals(item.name, ignoreCase = true) && isSame(it, item) }?.also(left::remove)
+        }
+        pair { a, b -> a.note == b.note && a.resets.any(b.resets::contains) }
+        pair { a, b -> a.note == b.note }
+        pair { _, _ -> true }
+        return found.toList()
     }
 
     private suspend fun write(item: Item): Long {
