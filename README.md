@@ -55,6 +55,14 @@ You need JDK 21 and the Android SDK, or Android Studio, which brings both. In Po
 
 `develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`). A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
 
+`.claude/skills/` has the steps that Claude Code follows here:
+
+- `create-feature-branch`: a new `feature/` branch off `develop`, with the uncommitted work.
+- `done-message`: the commit message and the pull request's text.
+- `merge-with-develop`: brings `develop` into a branch, and says what that changes for it.
+- `release-review`: looks for lost data, updates that fail and other bugs before a release.
+- `release-pr-message`: the text of the release's pull request.
+
 ### The signing key
 
 A phone only installs an update that is signed with the same key as the version it has, so releases need one key for good. It is in two repository secrets (*Settings → Secrets and variables → Actions*) and never in the repository:
