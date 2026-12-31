@@ -36,15 +36,18 @@ class Arranging(private val list: LazyListState, start: List<Long>, private val 
     /** How far the held item is drawn from its place. */
     fun shift(id: Long): Float = if (id != held) 0f else placed(id)?.let { top - it.offset } ?: 0f
 
-    fun hold(id: Long) {
-        val item = placed(id) ?: return
+    /** False when it can't be held, as while another one is: a second finger must not take over from the first. */
+    fun hold(id: Long): Boolean {
+        if (held != null) return false
+        val item = placed(id) ?: return false
         before = ids
         top = item.offset.toFloat()
         held = id
+        return true
     }
 
-    fun drag(by: Float) {
-        top += by
+    fun drag(id: Long, by: Float) {
+        if (id == held) top += by
     }
 
     /** The held item takes the place of the farthest one whose middle it has passed. */
@@ -102,15 +105,12 @@ class Arranging(private val list: LazyListState, start: List<Long>, private val 
 /** Lets an item be moved by holding it. After a clickable, so that letting go of it is not a tap. */
 fun Modifier.movable(arranging: Arranging, id: Long, onHold: () -> Unit): Modifier = pointerInput(arranging, id) {
     detectDragGesturesAfterLongPress(
-        onDragStart = {
-            arranging.hold(id)
-            onHold()
-        },
+        onDragStart = { if (arranging.hold(id)) onHold() },
         onDragEnd = { arranging.drop(id) },
         onDragCancel = { arranging.drop(id) },
         onDrag = { change, by ->
             change.consume()
-            arranging.drag(by.y)
+            arranging.drag(id, by.y)
         },
     )
 }
