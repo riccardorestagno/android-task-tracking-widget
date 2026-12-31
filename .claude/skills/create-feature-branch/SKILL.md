@@ -1,13 +1,13 @@
 ---
 name: create-feature-branch
-description: Create a new feature branch named feature/<short-description> based off the latest origin/develop (never main), deriving the description from the currently staged changes and carrying all uncommitted work (staged, unstaged, untracked) over to the new branch. The branch pushes to its own origin/feature/<desc>, never to develop. Use when the user asks to create/start a feature branch or move current work onto a new branch, AND whenever Claude itself needs a branch before changing code (e.g. work requested while on develop or main) — never create branches by hand with `git switch -c`/`git checkout -b`.
+description: Create a new feature branch named feature/<short-description> based off the latest origin/main, deriving the description from the currently staged changes and carrying all uncommitted work (staged, unstaged, untracked) over to the new branch. The branch pushes to its own origin/feature/<desc>, never to main. Use when the user asks to create/start a feature branch or move current work onto a new branch, AND whenever Claude itself needs a branch before changing code (e.g. work requested while on main) — never create branches by hand with `git switch -c`/`git checkout -b`.
 ---
 
 # Create Feature Branch
 
-`new_branch.py`, beside this file, creates `feature/<short-description>` from the latest **`origin/develop`** and moves the current uncommitted work onto it. What's left to you is the name, and the questions it may raise.
+`new_branch.py`, beside this file, creates `feature/<short-description>` from the latest **`origin/main`** and moves the current uncommitted work onto it. What's left to you is the name, and the questions it may raise.
 
-**Feature branches always start from `develop`, never from `main`**, whatever is checked out. `main` is the release branch: merging into it publishes the app. Work goes into `develop` first through pull requests.
+**Feature branches always start from `main`**, whatever is checked out. Work goes back into it through pull requests. Merging one publishes nothing: a release is started by hand (README, *Branches and releases*).
 
 ## 1. Choose the name
 
@@ -23,15 +23,15 @@ python .claude/skills/create-feature-branch/new_branch.py <short-description> --
 
 `<repo>` is the absolute path of the checkout the session works in: its working directory, or the worktree's path when the session is in one. A worktree sits inside the main checkout, so give the path rather than relying on where the shell is; the script refuses a folder that isn't a checkout's own.
 
-It checks everything first, then stashes the work, creates the branch, sets its upstream to its own `origin/feature/<short-description>` (never `develop`), restores the work with its staged and unstaged split, and asks git where a plain `git push` would go. It never commits or pushes.
+It checks everything first, then stashes the work, creates the branch, sets its upstream to its own `origin/feature/<short-description>` (never `main`), restores the work with its staged and unstaged split, and asks git where a plain `git push` would go. It never commits or pushes.
 
 ## 3. If it stops
 
 **"Nothing was changed"** (exit code 1): the checkout is as it was.
 - **The name is taken or not a valid one:** run it again with another (a distinguishing word, or `-2`).
 - **The current branch has its own commits:** only uncommitted work moves. Ask the user whether the commits stay on that branch, and if so add `--leave-commits`.
-- **The work conflicts with `develop`:** ask the user whether to go on and resolve it on the new branch, and if so add `--allow-conflicts`.
-- **An untracked file is in `develop` too:** compare the two, and ask the user before deleting or moving theirs.
+- **The work conflicts with `main`:** ask the user whether to go on and resolve it on the new branch, and if so add `--allow-conflicts`.
+- **An untracked file is in `main` too:** compare the two, and ask the user before deleting or moving theirs.
 
 **The branch is created and conflicts are left** (exit code 3): resolve them with the user. The work is also safe in the stash commit it names. Until all of it is back, never drop that entry, and never run `git stash clear` or `git reset --hard`. Then drop that entry and no other: every worktree shares the stash.
 
@@ -39,4 +39,4 @@ It checks everything first, then stashes the work, creates the branch, sets its 
 
 ## 4. Report
 
-In a few lines: the new branch and the commit it starts from, the branch the work came from, what came across, where a plain `git push` goes, and anything the script noted (an old local `develop`, staging that was lost). Don't commit or push unless the user asks.
+In a few lines: the new branch and the commit it starts from, the branch the work came from, what came across, where a plain `git push` goes, and anything the script noted (an old local `main`, staging that was lost). Don't commit or push unless the user asks.

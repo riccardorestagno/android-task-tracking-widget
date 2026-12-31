@@ -61,15 +61,17 @@ You need JDK 21 and the Android SDK, or Android Studio, which brings both. In Po
 
 ## Branches and releases
 
-`develop` is the default branch and takes the pull requests, where CI runs lint, the tests and a build. It runs on `develop` too, so that the others can reuse what it downloaded. Releases go `develop` → `main`: merging into `main` publishes a GitHub Release with the app (`.github/workflows/release.yml`), which the installed apps then find. A release from `develop` raises the minor version, a `hotfix/` the patch, and the label `release:major` the major.
+`main` is the only lasting branch. Work goes into it through squashed pull requests, where CI runs lint, the tests and a build. It runs on `main` too, so that the others can reuse what it downloaded. Merging publishes nothing.
+
+To release what is on `main`, open *Actions → Release → Run workflow* on GitHub, keep the branch on `main`, and choose the number to raise: minor for new features, patch for fixes only, major for a big change. It publishes a GitHub Release with the app (`.github/workflows/release.yml`), which the installed apps then find. A phone doesn't go back to an older version, so a bad release is fixed by the next one.
 
 `.claude/skills/` has the steps that Claude Code follows here:
 
-- `create-feature-branch`: a new `feature/` branch off `develop`, with the uncommitted work.
+- `create-feature-branch`: a new `feature/` branch off `main`, with the uncommitted work.
 - `done-message`: the commit message and the pull request's text.
-- `merge-with-develop`: brings `develop` into a branch, and says what that changes for it.
+- `merge-with-main`: brings `main` into a branch, and says what that changes for it.
 - `release-review`: looks for lost data, updates that fail and other bugs before a release.
-- `release-pr-message`: the text of the release's pull request.
+- `release-summary`: what a release would ship, whether it was reviewed, and which number to raise.
 
 ### The signing key
 
