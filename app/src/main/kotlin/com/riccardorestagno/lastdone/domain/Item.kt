@@ -38,12 +38,19 @@ data class Item(
     val dueBeforeReset: LocalDate? = null,
     /** The newest reset that was taken back while a due date stayed. Doing it again up to that day leaves a later date alone. */
     val undone: LocalDate? = null,
+    /** The day it was first due, when [due] is a later one that was picked with "Not now". Without a [due] it means nothing. */
+    val putOffFrom: LocalDate? = null,
+    /** With no due date, the daily reminder can name it once it takes longer than usual. */
+    val remindsWhenLong: Boolean = false,
 ) {
     val last: LocalDate? get() = resets.firstOrNull()
 
     val nextDue: LocalDate? get() = due ?: repeat?.let { r -> last?.let(r::after) ?: created }
 
     val isOnlyTracked: Boolean get() = nextDue == null
+
+    /** The day it was first due, if that was put off. */
+    val wasDue: LocalDate? get() = putOffFrom.takeIf { due != null }
 
     fun isDoneOn(today: LocalDate): Boolean = last?.isBefore(today) == false
 
@@ -59,7 +66,8 @@ data class Item(
         day in resets -> this
         last?.isAfter(day) == true -> copy(resets = (resets + day).sortedDescending())
         undone?.isBefore(day) == false && due?.isAfter(day) == true -> copy(resets = listOf(day) + resets, undone = undone.takeIf { it != day })
-        else -> copy(resets = listOf(day) + resets, due = null, dueBeforeReset = due, undone = null)
+        // Undo brings a day back that it was put off to, so where that came from stays too.
+        else -> copy(resets = listOf(day) + resets, due = null, dueBeforeReset = due, undone = null, putOffFrom = wasDue)
     }
 
     fun withoutReset(day: LocalDate): Item = when {
@@ -73,12 +81,23 @@ data class Item(
         val all = (resets + backup.resets).distinct().sortedDescending()
         val newest = all.firstOrNull()
         if (newest == last) return copy(resets = all)
-        val isMet = due != null && (!due.isAfter(newest) || due == backup.dueBeforeReset)
+        val isMet = due != null && (!(wasDue ?: due).isAfter(newest) || due == backup.dueBeforeReset)
+        // What was put off is met from the day it was first due.
         return copy(resets = all, due = due.takeUnless { isMet }, dueBeforeReset = due.takeIf { isMet }, undone = null)
     }
 
     /** Sets a due date by hand, or none. */
-    fun withDue(day: LocalDate?): Item = copy(due = day, undone = null)
+    fun withDue(day: LocalDate?): Item = copy(due = day, undone = null, putOffFrom = null)
+
+    /** "Not now": it is due on a later [day] instead, with nothing in the history. */
+    fun putOff(day: LocalDate): Item = withDue(day).copy(putOffFrom = wasDue ?: nextDue)
+
+    /** Makes it due again when it was before it was put off. */
+    fun putBack(): Item {
+        val day = wasDue ?: return this
+        val byRepeat = withDue(null)
+        return if (byRepeat.nextDue == day) byRepeat else withDue(day)
+    }
 }
 
 /**

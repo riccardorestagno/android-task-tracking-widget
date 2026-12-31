@@ -253,4 +253,25 @@ class WidgetViewsTest {
         show(WidgetLook(textSize = 80), height = 420).paint("text-smallest")
         show(WidgetLook(usesWallpaper = true), height = 420).paint("wallpaper-colors")
     }
+
+    @Test
+    fun `it marks what takes longer than usual, and says how often it is usually done`() {
+        val oven = item(1, "Clean the oven", null, 33, 61, 89)
+        val haircut = item(2, "Haircut", null, 9, 44, 79)
+        fun row(index: Int, width: Int = 380) = show(width = width, items = listOf(oven, haircut), openItem = index + 1L).also { it.paint("rhythm-$index-$width") }.rows()[index]
+        assertEquals("•  4w 5d", row(0).words(R.id.since))
+        assertEquals("4w 5d, longer than usual", row(0).findViewById<View>(R.id.since).contentDescription)
+        assertEquals("•  4w 5d", row(0, width = 180).words(R.id.since_below))
+        assertEquals("Last done Nov 27\nNo due date\nUsually every 4 weeks\n5 days longer than usual", row(0).words(R.id.facts))
+        assertEquals("1w 2d", row(1).words(R.id.since))
+        assertEquals("Last done Dec 21\nNo due date\nUsually every 5 weeks", row(1).words(R.id.facts))
+    }
+
+    @Test
+    fun `what was put off is not due, and says since when it was`() {
+        val plant = item(1, "Water plant", Repeat(1, RepeatUnit.WEEK), 11).putOff(today.plusDays(3))
+        val host = show(items = listOf(plant), openItem = 1).also { it.paint("put-off") }
+        assertEquals("None due", host.words(R.id.title))
+        assertEquals("Last done Dec 19\nDue in 3 days, put off from Dec 26\nEvery week", host.rows()[0].words(R.id.facts))
+    }
 }

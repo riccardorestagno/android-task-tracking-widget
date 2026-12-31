@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,7 @@ import com.riccardorestagno.lastdone.R
 import com.riccardorestagno.lastdone.domain.Item
 import com.riccardorestagno.lastdone.domain.headline
 import com.riccardorestagno.lastdone.domain.inOrder
+import com.riccardorestagno.lastdone.domain.isLong
 import com.riccardorestagno.lastdone.domain.sinceWords
 import com.riccardorestagno.lastdone.update.Update
 import java.time.LocalDate
@@ -106,9 +109,15 @@ private fun ItemLine(item: Item, today: LocalDate, isFirst: Boolean, onOpen: () 
         if (!isFirst) HorizontalDivider()
         Row(Modifier.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Text(item.name, Modifier.weight(1f), fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val isLong = item.isLong(today)
             Text(
-                item.sinceWords(today),
-                color = if (item.isDue(today)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                item.sinceWords(today).let { if (isLong) "•  $it" else it },
+                Modifier.semantics { if (isLong) contentDescription = "${item.sinceWords(today)}, longer than usual" },
+                color = when {
+                    item.isDue(today) -> MaterialTheme.colorScheme.error
+                    isLong -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 fontSize = 15.sp,
             )
         }

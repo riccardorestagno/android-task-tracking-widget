@@ -119,6 +119,9 @@ fun SoftText(text: String, modifier: Modifier = Modifier) =
 /** How far back a day can be picked. */
 const val MOST_YEARS_AGO = 30L
 
+/** How far ahead a due date can be set. */
+const val MOST_YEARS_AHEAD = 30L
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayDialog(start: LocalDate, days: ClosedRange<LocalDate>, onPick: (LocalDate) -> Unit, onClose: () -> Unit) {

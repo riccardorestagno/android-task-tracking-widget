@@ -113,4 +113,19 @@ class AlarmsTest {
         shadowOf(manager).setNotificationsEnabled(false)
         assertFalse(Notifications.areAllowed(context))
     }
+
+    @Test
+    fun `the notification names what runs long only if it was asked to`() {
+        val oven = Item(1, "Clean the oven", created = today, resets = listOf(33L, 61L, 89L).map(today::minusDays))
+        Notifications.showDue(context, listOf(oven), today)
+        assertEquals(0, notifications().size)
+
+        val asked = oven.copy(remindsWhenLong = true)
+        Notifications.showDue(context, listOf(asked), today)
+        assertEquals("5 days longer than usual", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+
+        Notifications.showDue(context, listOf(asked, Item(2, "Dentist", due = today, created = today)), today)
+        assertEquals("2 to do again", notifications().single().extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("Dentist, Clean the oven", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+    }
 }

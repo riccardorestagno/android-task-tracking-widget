@@ -131,4 +131,11 @@ class ItemStoreTest {
         store.change(id) { it.reset(today) }
         assertEquals(dentist.copy(id = id), store.get(id))
     }
+
+    @Test
+    fun `it keeps that something was put off, and that a reminder is wanted`() = runBlocking {
+        val later = plant.putOff(today.plusDays(9)).copy(remindsWhenLong = true)
+        val id = store.add(later)
+        assertEquals(later.copy(id = id), store.get(id))
+    }
 }

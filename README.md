@@ -4,9 +4,11 @@ An Android app and Home screen widget that tracks the last time you did things, 
 
 - **Track or repeat.** An item can only show the time since you last did it. Turn on *Repeat*, or set a due date, for the ones that have to be done in time.
 - **Tap an item on the widget** to see its details there, and **Open** for its own page. That is where you mark it done today or on another day, undo that, and edit or delete it. Nothing on the widget itself marks an item done, so a stray tap changes nothing. **+** adds one.
+- **Not now.** Something that is due can wait until tomorrow, the weekend, next week or any other day, from its page. Its history stays as it is, and it remembers when it was first due.
+- **Your rhythm.** Once you did something three times, it shows how often you usually do it, and marks what takes longer than usual. The daily reminder can name that too, if you turn it on for the item.
 - **History.** Every reset is kept, with the time between them. You can add a day that you forgot and remove a wrong one.
 - **Widgets of any size,** up to the whole page of the Home screen. Each has its own look: background, text and accent colors, transparency, corners, text size, and which items it lists.
-- **Reminders.** One notification a day, only when something is due, at the time you choose. They are off until you turn them on in Settings.
+- **Reminders.** One notification a day, only when there is something to do again, at the time you choose. They are off until you turn them on in Settings.
 - **Your data stays on your phone.** No account, and nothing is sent anywhere. *Settings → Export* writes a backup file with every item and its whole history, and *Import* adds one to what is there. Android's own backup covers it too, if your phone has that on.
 - **Updates by itself.** When you open the app it looks here for a new release, downloads it (about 26 MB) and installs it once you leave the app. That is the only thing it uses the internet for, and *Settings → Update by itself* turns it off.
 
@@ -29,7 +31,7 @@ Kotlin, with Jetpack Compose for the screens, `RemoteViews` for the widget and R
 ```
 app/src/main/kotlin/com/riccardorestagno/lastdone/
   App.kt            the one copy of everything that the parts share
-  domain/           Item: resets, undo, due dates, order. Words: "3w 2d", "Dec 26, 4d late". No Android in here
+  domain/           Item: resets, undo, due dates, order. Rhythm: how often it is usually done. Words: "3w 2d", "Dec 26, 4d late". No Android in here
   data/             the database, ItemStore (every read and write), the backup file
   widget/           WidgetLook (colors and choices), WidgetViews (draws it), Widgets (finds and redraws them), taps
   alarms/           the redraw at midnight, the daily reminder

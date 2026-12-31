@@ -73,7 +73,7 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
     }
 }
 
-private fun Item.toRow() = ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset, undone)
+private fun Item.toRow() = ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset, undone, putOffFrom, remindsWhenLong)
 
 private fun ItemWithResets.toItem() = Item(
     id = item.id,
@@ -85,4 +85,6 @@ private fun ItemWithResets.toItem() = Item(
     resets = resets.map { it.day }.sortedDescending(),
     dueBeforeReset = item.dueBeforeReset,
     undone = item.undone,
+    putOffFrom = item.putOffFrom,
+    remindsWhenLong = item.remindsWhenLong,
 )

@@ -1,9 +1,11 @@
 package com.riccardorestagno.lastdone.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /** The time between two days in two units at most: "5d", "4w 4d", "3m 1w", "1y 1m". */
@@ -56,7 +58,7 @@ fun Item.lastWords(today: LocalDate): String {
     }
 }
 
-/** When it is due, to stand after the word "Due": "Dec 26, 4d late", "today", "in 3 days", "Jan 9". Null when it is only tracked. */
+/** When it is due, to stand after the word "Due": "Dec 26, 4d late", "today", "in 3 days, put off from Dec 26". Null when it is only tracked. */
 fun Item.dueWords(today: LocalDate): String? {
     val due = nextDue ?: return null
     val days = ChronoUnit.DAYS.between(today, due)
@@ -66,7 +68,21 @@ fun Item.dueWords(today: LocalDate): String? {
         days == 1L -> "tomorrow"
         days < 7 -> "in $days days"
         else -> dayWords(due, today)
-    }
+    } + wasDue?.let { ", put off from ${dayWords(it, today)}" }.orEmpty()
+}
+
+/** "5 days longer than usual", or null when it isn't. */
+fun Item.longWords(today: LocalDate): String? = if (isLong(today)) longSpan(expected()!!, today) + " longer than usual" else null
+
+/** The days to put something off to, the nearest first, with what to call them. */
+fun laterDays(today: LocalDate): List<Pair<String, LocalDate>> {
+    val isWeekend = today.dayOfWeek >= DayOfWeek.SATURDAY
+    return listOf(
+        "Tomorrow" to today.plusDays(1),
+        (if (isWeekend) "Next weekend" else "The weekend") to today.with(TemporalAdjusters.next(DayOfWeek.SATURDAY)),
+        "Next week" to today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)),
+        "In a month" to today.plusMonths(1),
+    ).sortedBy { (_, day) -> day }.distinctBy { (_, day) -> day }
 }
 
 fun Repeat.words(): String = if (count == 1) "Every ${unit.name.lowercase()}" else "Every ${counted(count.toLong(), unit)}"

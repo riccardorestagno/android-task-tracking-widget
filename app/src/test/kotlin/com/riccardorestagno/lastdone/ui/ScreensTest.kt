@@ -301,4 +301,55 @@ class ScreensTest {
         compose.onNodeWithText("Installing version 1.3.0").assertIsDisplayed()
         picture("installing")
     }
+
+    @Test
+    fun `something that is due can wait, and be put back`() {
+        val fertilizer = Item(2, "Fertilize plant", "Half a cap", Repeat(3, RepeatUnit.MONTH), created = today, resets = listOf(LocalDate.of(2026, 9, 26)))
+        val now = visit(fertilizer)
+        tap("Not now")
+        for (text in listOf("Thu, Dec 31", "Sat, Jan 2", "Mon, Jan 4", "Sat, Jan 30")) compose.onNodeWithText(text).assertIsDisplayed()
+        picture("item-not-now")
+        tap("The weekend")
+        assertEquals(fertilizer.putOff(LocalDate.of(2027, 1, 2)), now())
+        compose.onNodeWithText("In 3 days, put off from Dec 26").assertIsDisplayed()
+        compose.onNodeWithText("The weekend").assertDoesNotExist()
+        compose.onNodeWithText("Not now").assertDoesNotExist()
+        picture("item-put-off")
+        tap("Put back to Dec 26")
+        assertEquals(fertilizer, now())
+
+        tap("Not now")
+        tap("Another day")
+        tap("OK")
+        assertEquals("tomorrow is picked at first", fertilizer.putOff(today.plusDays(1)), now())
+    }
+
+    @Test
+    fun `an item's page shows how often it is usually done, and can remind of it`() {
+        val oven = Item(4, "Clean the oven", created = today, resets = listOf(33L, 61L, 89L, 116L, 146L, 173L, 202L).map(today::minusDays))
+        val now = visit(oven)
+        for (text in listOf("Every 4 weeks", "4 weeks 2 days")) compose.onNodeWithText(text).assertExists(text)
+        compose.onNodeWithContentDescription("Done Jul 10, Aug 6, Sep 5, Oct 2, Oct 30, Nov 27; expected Dec 25").assertIsDisplayed()
+        compose.onNodeWithText("Not now").assertDoesNotExist()
+        picture("item-rhythm")
+        tap("Remind me when it runs long")
+        assertTrue(now().remindsWhenLong)
+        compose.onNodeWithText("The daily reminder is off in Settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun `it says when the reminder that it needs is off`() {
+        val oven = Item(4, "Clean the oven", created = today, resets = listOf(33L, 61L, 89L).map(today::minusDays), remindsWhenLong = true)
+        compose.setContent { AppTheme { ItemScreen(oven, today, {}, {}, {}, isReminding = false) } }
+        compose.onNodeWithText("The daily reminder is off in Settings").assertIsDisplayed()
+        picture("item-rhythm-off")
+    }
+
+    @Test
+    fun `an item with a due date and a rhythm shows both`() {
+        visit(plant.copy(resets = plant.resets + today.minusDays(33)))
+        compose.onNodeWithContentDescription("Done Nov 27, Dec 13, Dec 27; due Jan 10").assertIsDisplayed()
+        compose.onNodeWithText("Remind me when it runs long").assertDoesNotExist()
+        picture("item-rhythm-due")
+    }
 }

@@ -30,6 +30,8 @@ private data class BackupItem(
     val history: List<@Serializable(DayAsText::class) LocalDate> = emptyList(),
     /** The due date that the newest day of the history cleared, for undo. */
     @Serializable(DayAsText::class) val dueBeforeReset: LocalDate? = null,
+    @Serializable(DayAsText::class) val putOffFrom: LocalDate? = null,
+    val remindsWhenLong: Boolean = false,
 )
 
 class BackupException(message: String) : Exception(message)
@@ -46,7 +48,11 @@ object Backup {
     }
 
     fun write(items: List<Item>): String = json.encodeToString(
-        BackupFile(APP, VERSION, items.map { BackupItem(it.name, it.note, it.repeat, it.due, it.created, it.resets, it.dueBeforeReset) }),
+        BackupFile(
+            APP,
+            VERSION,
+            items.map { BackupItem(it.name, it.note, it.repeat, it.due, it.created, it.resets, it.dueBeforeReset, it.putOffFrom, it.remindsWhenLong) },
+        ),
     )
 
     /** Throws a [BackupException] whose message can be shown. */
@@ -73,6 +79,8 @@ object Backup {
             created = created ?: days.lastOrNull() ?: today,
             resets = days,
             dueBeforeReset = dueBeforeReset,
+            putOffFrom = putOffFrom,
+            remindsWhenLong = remindsWhenLong,
         )
     }
 }

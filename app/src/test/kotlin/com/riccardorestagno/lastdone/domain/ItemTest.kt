@@ -167,4 +167,51 @@ class ItemTest {
         assertNull("done early over there", item(due = today.plusDays(9), daysAgo = longArrayOf(50)).withHistoryOf(doneEarly).due)
         assertEquals("older days change nothing", today.minusDays(1), item(due = today.minusDays(1), daysAgo = longArrayOf(1)).withHistoryOf(backup).due)
     }
+
+    @Test
+    fun `not now makes it due later and adds nothing to the history`() {
+        val late = item(repeat = weekly, daysAgo = longArrayOf(9))
+        val later = late.putOff(today.plusDays(3))
+        assertEquals(today.plusDays(3), later.nextDue)
+        assertEquals(today.minusDays(2), later.wasDue)
+        assertEquals(late.resets, later.resets)
+        assertFalse(later.isDue(today))
+        assertTrue(later.isDue(today.plusDays(3)))
+        assertEquals("a second time it keeps the first day", today.minusDays(2), later.putOff(today.plusDays(9)).wasDue)
+    }
+
+    @Test
+    fun `what was put off can be put back as it was`() {
+        for (before in listOf(item(repeat = weekly, daysAgo = longArrayOf(9)), item(due = today), item(repeat = weekly, due = today, daysAgo = longArrayOf(2)))) {
+            assertEquals(before, before.putOff(today.plusDays(3)).putBack())
+            assertEquals(before, before.putBack())
+        }
+    }
+
+    @Test
+    fun `done after it was put off, it starts over, and undo brings both days back`() {
+        val later = item(repeat = weekly, daysAgo = longArrayOf(9)).putOff(today.plusDays(3))
+        val done = later.reset(today)
+        assertEquals(today.plusDays(7), done.nextDue)
+        assertNull(done.wasDue)
+        assertEquals(later, done.undoReset(today))
+        val next = done.reset(today.plusDays(8)).undoReset(today.plusDays(8))
+        assertNull("the time after that knows nothing of it", next.wasDue)
+        assertNull(later.withDue(today.plusDays(5)).wasDue)
+    }
+
+    @Test
+    fun `a newer reset in a backup meets what was put off here`() {
+        val later = item(repeat = weekly, daysAgo = longArrayOf(9)).putOff(today.plusDays(3))
+        val joined = later.withHistoryOf(item(repeat = weekly, daysAgo = longArrayOf(1, 9)))
+        assertEquals(today.plusDays(6), joined.nextDue)
+        assertNull(joined.wasDue)
+        assertEquals("one from before it was due doesn't", today.plusDays(3), later.withHistoryOf(item(daysAgo = longArrayOf(4, 9))).nextDue)
+    }
+
+    @Test
+    fun `putting off after an undo lets the next time clear the due date`() {
+        val later = item(due = today, daysAgo = longArrayOf(0)).undoReset(today).putOff(today.plusDays(1))
+        assertNull(later.reset(today).due)
+    }
 }

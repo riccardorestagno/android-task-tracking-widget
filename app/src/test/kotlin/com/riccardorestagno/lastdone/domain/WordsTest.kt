@@ -80,4 +80,22 @@ class WordsTest {
         assertEquals("1 due", headline(listOf(tracked, due), today))
         assertEquals("None due", headline(listOf(tracked, due.copy(due = today.plusDays(1))), today))
     }
+
+    @Test
+    fun `it says that something was put off, and since when it is longer than usual`() {
+        val dentist = Item(name = "Dentist", due = today.minusDays(4), created = today).putOff(today.plusDays(3))
+        assertEquals("in 3 days, put off from Dec 26", dentist.dueWords(today))
+        val oven = Item(name = "Clean the oven", created = today, resets = listOf(33L, 61L, 89L).map(today::minusDays))
+        assertEquals("5 days longer than usual", oven.longWords(today))
+        assertNull(oven.longWords(today.minusDays(4)))
+    }
+
+    @Test
+    fun `the days to put something off to are different ones, the nearest first`() {
+        val wednesday = listOf("Tomorrow" to today.plusDays(1), "The weekend" to today.plusDays(3), "Next week" to today.plusDays(5), "In a month" to LocalDate.of(2027, 1, 30))
+        assertEquals(wednesday, laterDays(today))
+        assertEquals(listOf("Tomorrow", "Next week", "In a month"), laterDays(today.plusDays(2)).map { it.first })
+        assertEquals(listOf("Tomorrow", "Next week", "Next weekend", "In a month"), laterDays(today.plusDays(3)).map { it.first })
+        assertEquals(listOf("Tomorrow", "Next weekend", "In a month"), laterDays(today.plusDays(4)).map { it.first })
+    }
 }

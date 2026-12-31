@@ -17,8 +17,12 @@ import com.riccardorestagno.lastdone.domain.Item
 import com.riccardorestagno.lastdone.domain.dueWords
 import com.riccardorestagno.lastdone.domain.headline
 import com.riccardorestagno.lastdone.domain.inOrder
+import com.riccardorestagno.lastdone.domain.isLong
 import com.riccardorestagno.lastdone.domain.lastWords
+import com.riccardorestagno.lastdone.domain.longWords
 import com.riccardorestagno.lastdone.domain.sinceWords
+import com.riccardorestagno.lastdone.domain.usualDays
+import com.riccardorestagno.lastdone.domain.usualRepeat
 import com.riccardorestagno.lastdone.domain.words
 import java.time.LocalDate
 
@@ -76,14 +80,21 @@ class WidgetViews(private val context: Context, private val look: WidgetLook, si
     /** The launcher draws a new row over an old one, so everything is set for each of them. */
     private fun row(item: Item, today: LocalDate, isFirst: Boolean, isOpen: Boolean) = RemoteViews(context.packageName, R.layout.widget_row).apply {
         val name = item.name.take(MOST_LETTERS)
-        val sinceColor = if (item.isDue(today)) colors.accent else colors.softText
+        val isLong = item.isLong(today)
+        val since = item.sinceWords(today)
+        val sinceColor = when {
+            item.isDue(today) -> colors.accent
+            isLong -> colors.text
+            else -> colors.softText
+        }
 
         setInt(R.id.line, "setBackgroundColor", colors.line)
         setViewVisibility(R.id.line, if (isFirst && !hasHeader) View.INVISIBLE else View.VISIBLE)
 
         text(R.id.name, if (isOpen) name.styled(StyleSpan(Typeface.BOLD)) else name, 17, colors.text)
         for ((id, isShown) in listOf(R.id.since to !isNarrow, R.id.since_below to isNarrow)) {
-            text(id, item.sinceWords(today), 15, sinceColor)
+            text(id, if (isLong) "•  $since" else since, 15, sinceColor)
+            setContentDescription(id, if (isLong) "$since, longer than usual" else since)
             setViewVisibility(id, if (isShown) View.VISIBLE else View.GONE)
         }
 
@@ -104,6 +115,8 @@ class WidgetViews(private val context: Context, private val look: WidgetLook, si
         append("\n").append(if (item.isDue(today)) due.styled(ForegroundColorSpan(colors.accent)) else due)
         if (isLow) return@apply
         item.repeat?.let { append("\n").append(it.words()) }
+        if (item.isOnlyTracked) item.usualDays()?.let { append("\nUsually ").append(usualRepeat(it).words().replaceFirstChar(Char::lowercase)) }
+        item.longWords(today)?.let { append("\n").append(it.styled(ForegroundColorSpan(colors.text))) }
         if (item.note.isNotEmpty()) append("\n").append(item.note.take(MOST_LETTERS))
     }
 
