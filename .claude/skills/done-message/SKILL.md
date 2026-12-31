@@ -9,7 +9,7 @@ Produces three things for the **currently staged** changes, or for **every uncom
 
 **Called from another skill** (to commit, or to open a PR): follow the rules of step 2 and use the text directly. Skip step 3: nothing is printed in fenced blocks.
 
-**A branch that already has commits**: the PR title and description cover the whole branch, not only what's uncommitted. Read `git log --format='--- %h %s%n%b' origin/develop..HEAD` and `git diff --stat origin/develop...HEAD` as well, and write one description for all of it. The commit message still covers only the changes being committed.
+**A branch that already has commits**: the PR title and description cover the whole branch, not only what's uncommitted. Read `git log --format='--- %h %s%n%b' origin/main..HEAD` and `git diff --stat origin/main...HEAD` as well, and write one description for all of it. The commit message still covers only the changes being committed.
 
 ## 1. Gather the changes
 
