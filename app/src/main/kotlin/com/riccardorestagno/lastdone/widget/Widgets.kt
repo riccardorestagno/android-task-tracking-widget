@@ -51,15 +51,24 @@ class Widgets(private val context: Context, private val store: ItemStore, privat
         draw(intArrayOf(id))
     }
 
+    /** Changes one widget between the order of one's own and by time, from the top and with every item closed. */
+    suspend fun sort(id: Int) {
+        drawing.withLock { LocalDate.now().let { today -> looks.setByTime(id, !looks.isByTime(id, today), today) } }
+        openItems.remove(id)
+        draw(intArrayOf(id), isFromTop = true)
+    }
+
     /** A launcher can report a size at any time, also right after a tap, so what is open stays open. */
     suspend fun resize(id: Int) = draw(intArrayOf(id))
 
     /** One at a time, so that a slower drawing never puts older items over newer ones. */
-    private suspend fun draw(ids: IntArray): Unit = drawing.withLock {
+    private suspend fun draw(ids: IntArray, isFromTop: Boolean = false): Unit = drawing.withLock {
         val items = if (ids.isEmpty()) emptyList() else store.all()
         for (id in ids) {
             looks.settle(id)
-            manager.updateAppWidget(id, WidgetViews(context, looks[id], size(id), id).build(items, LocalDate.now(), openItems[id]))
+            val today = LocalDate.now()
+            val views = WidgetViews(context, looks[id], size(id), id)
+            manager.updateAppWidget(id, views.build(items, today, openItems[id], looks.isByTime(id, today), isFromTop))
         }
     }
 

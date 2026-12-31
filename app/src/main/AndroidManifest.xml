@@ -53,6 +53,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".widget.WidgetTap$SortReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".update.UpdateReceiver"
             android:exported="false" />
 

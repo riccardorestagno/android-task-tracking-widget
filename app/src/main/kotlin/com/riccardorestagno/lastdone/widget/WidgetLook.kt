@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -37,7 +38,7 @@ data class WidgetLook(
 }
 
 /** The colors a widget is painted with, worked out from its look. */
-data class Palette(val background: Int, val text: Int, val softText: Int, val line: Int, val accent: Int)
+data class Palette(val background: Int, val text: Int, val softText: Int, val fill: Int, val line: Int, val accent: Int)
 
 fun WidgetLook.palette(context: Context): Palette {
     val isNight = context.resources.configuration.isNightModeActive
@@ -49,6 +50,7 @@ fun WidgetLook.palette(context: Context): Palette {
         background = ColorUtils.setAlphaComponent(ground, opacity.coerceIn(0, 100) * 255 / 100),
         text = ink,
         softText = ColorUtils.setAlphaComponent(ink, 0xC8),
+        fill = ColorUtils.setAlphaComponent(ink, 0x90),
         line = ColorUtils.setAlphaComponent(ink, 0x28),
         accent = mark,
     )
@@ -76,7 +78,7 @@ enum class Preset(val words: String, private val look: WidgetLook) {
     )
 }
 
-/** Keeps each widget's look. A new widget starts with the look that was saved last. */
+/** Keeps each widget's look, and which ones go by time. A new widget starts with the look that was saved last. */
 class LookStore(context: Context) {
     private val saved = context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE)
 
@@ -99,16 +101,24 @@ class LookStore(context: Context) {
         if (saved.getString("$widgetId", null) != whole) saved.edit { putString("$widgetId", whole) }
     }
 
-    fun remove(widgetIds: IntArray) = saved.edit { widgetIds.forEach { remove("$it") } }
+    /** Whether a widget goes by time and not in the order of one's own. That lasts for the day on which it was tapped. */
+    fun isByTime(widgetId: Int, today: LocalDate): Boolean = saved.getLong(byTime(widgetId), NEVER) == today.toEpochDay()
+
+    fun setByTime(widgetId: Int, isByTime: Boolean, today: LocalDate) =
+        saved.edit { if (isByTime) putLong(byTime(widgetId), today.toEpochDay()) else remove(byTime(widgetId)) }
+
+    fun remove(widgetIds: IntArray) = saved.edit { widgetIds.forEach { remove("$it").remove(byTime(it)) } }
 
     /** After a restore on a new phone the widgets have new ids. */
     fun move(oldIds: IntArray, newIds: IntArray) {
         val looks = oldIds.map { saved.getString("$it", null) }
         saved.edit {
-            oldIds.forEach { remove("$it") }
+            oldIds.forEach { remove("$it").remove(byTime(it)) }
             newIds.zip(looks).forEach { (id, look) -> if (look != null) putString("$id", look) }
         }
     }
+
+    private fun byTime(widgetId: Int) = "$widgetId by time"
 
     private fun read(key: String): WidgetLook? =
         saved.getString(key, null)?.let { runCatching { json.decodeFromString<WidgetLook>(it) }.getOrNull() }
@@ -117,5 +127,6 @@ class LookStore(context: Context) {
         /** The look of the first widget. */
         val FIRST = Preset.GRAPHITE.on(WidgetLook())
         private const val LATEST = "latest"
+        private const val NEVER = Long.MIN_VALUE
     }
 }

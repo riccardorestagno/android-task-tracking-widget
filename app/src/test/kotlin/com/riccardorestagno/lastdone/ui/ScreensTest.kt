@@ -5,11 +5,14 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,6 +24,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.riccardorestagno.lastdone.alarms.ReminderStore
 import com.riccardorestagno.lastdone.context
@@ -300,5 +305,115 @@ class ScreensTest {
         compose.setContent { AppTheme { InstallingScreen(Update(Version(1, 3, 0), isInstalling = true)) } }
         compose.onNodeWithText("Installing version 1.3.0").assertIsDisplayed()
         picture("installing")
+    }
+
+    @Test
+    fun `something that is due can wait, and be put back`() {
+        val fertilizer = Item(2, "Fertilize plant", "Half a cap", Repeat(3, RepeatUnit.MONTH), created = today, resets = listOf(LocalDate.of(2026, 9, 26)))
+        val now = visit(fertilizer)
+        tap("Not now")
+        for (text in listOf("Thu, Dec 31", "Sat, Jan 2", "Mon, Jan 4", "Sat, Jan 30")) compose.onNodeWithText(text).assertIsDisplayed()
+        picture("item-not-now")
+        tap("The weekend")
+        assertEquals(fertilizer.putOff(LocalDate.of(2027, 1, 2)), now())
+        compose.onNodeWithText("In 3 days, put off from Dec 26").assertIsDisplayed()
+        compose.onNodeWithText("The weekend").assertDoesNotExist()
+        compose.onNodeWithText("Not now").assertDoesNotExist()
+        picture("item-put-off")
+        tap("Put back to Dec 26")
+        assertEquals(fertilizer, now())
+
+        tap("Not now")
+        tap("Another day")
+        tap("OK")
+        assertEquals("tomorrow is picked at first", fertilizer.putOff(today.plusDays(1)), now())
+    }
+
+    @Test
+    fun `an item's page shows how often it is usually done, and can remind of it`() {
+        val oven = Item(4, "Clean the oven", created = today, resets = listOf(33L, 61L, 89L, 116L, 146L, 173L, 202L).map(today::minusDays))
+        val now = visit(oven)
+        for (text in listOf("Every 4 weeks", "4 weeks 2 days")) compose.onNodeWithText(text).assertExists(text)
+        compose.onNodeWithContentDescription("Done Jul 10, Aug 6, Sep 5, Oct 2, Oct 30, Nov 27; expected Dec 25").assertIsDisplayed()
+        compose.onNodeWithText("Not now").assertDoesNotExist()
+        picture("item-rhythm")
+        tap("Remind me when it runs long")
+        assertTrue(now().remindsWhenLong)
+        compose.onNodeWithText("The daily reminder is off in Settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun `it says when the reminder that it needs is off`() {
+        val oven = Item(4, "Clean the oven", created = today, resets = listOf(33L, 61L, 89L).map(today::minusDays), remindsWhenLong = true)
+        compose.setContent { AppTheme { ItemScreen(oven, today, {}, {}, {}, isReminding = false) } }
+        compose.onNodeWithText("The daily reminder is off in Settings").assertIsDisplayed()
+        picture("item-rhythm-off")
+    }
+
+    @Test
+    fun `an item with a due date and a rhythm shows both`() {
+        visit(plant.copy(resets = plant.resets + today.minusDays(33)))
+        compose.onNodeWithContentDescription("Done Nov 27, Dec 13, Dec 27; due Jan 10").assertIsDisplayed()
+        compose.onNodeWithText("Remind me when it runs long").assertDoesNotExist()
+        picture("item-rhythm-due")
+    }
+
+    private val many = (1L..30L).map { Item(it, "Item $it", created = today, resets = listOf(today.minusDays(it))) }
+
+    private fun longList(): () -> List<Long>? {
+        var arranged: List<Long>? = null
+        compose.setContent { AppTheme { ListScreen(many, today, {}, {}, {}, onArrange = { arranged = it }, hasHint = true) } }
+        return { arranged }
+    }
+
+    private fun hold(text: String) = compose.onNodeWithText(text).performTouchInput {
+        down(center)
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        moveBy(Offset(0f, 1f))
+    }
+
+    @Test
+    fun `a held item moves with the finger, and past the end the list goes along`() {
+        val arranged = longList()
+        hold("Item 1")
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, 130.dp.toPx())) }
+        compose.waitForIdle()
+        picture("list-held")
+        assertNull("only when it is let go", arranged())
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf(2L, 3L, 1L, 4L), arranged()!!.take(4))
+
+        hold("Item 4")
+        compose.onRoot().performTouchInput { moveTo(Offset(center.x, height - 1f)) }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals("the list went to its end ${arranged()}", 4L, arranged()!!.last())
+        assertEquals("nothing is lost", many.map { it.id }.toSet(), arranged()!!.toSet())
+    }
+
+    @Test
+    fun `the first item in view can be passed, and the list stays`() {
+        val arranged = longList()
+        hold("Item 3")
+        for (step in 1..4) compose.onRoot().performTouchInput { moveBy(Offset(0f, -40.dp.toPx())) }
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf(3L, 1L, 2L, 4L), arranged()!!.take(4))
+        compose.onNodeWithText("Item 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item can be moved without dragging, and holding it alone does nothing`() {
+        val arranged = longList()
+        hold("Item 2")
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertNull(arranged())
+        val actions = compose.onNode(hasText("Item 2") and hasClickAction()).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move up", "Move down"), actions.map { it.label })
+        compose.runOnUiThread { actions.first().action() }
+        assertEquals(listOf(2L, 1L, 3L), arranged()!!.take(3))
     }
 }

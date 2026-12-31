@@ -53,4 +53,18 @@ class AppDatabaseTest {
         )
         db.close()
     }
+
+    @Test
+    fun `everything of version 2 is still there`() {
+        databaseOf(
+            version = 2,
+            "INSERT INTO items (id, name, note, repeatCount, repeatUnit, due, created, dueBeforeReset, undone) VALUES " +
+                "(3, 'Dentist', 'Bring the card', NULL, NULL, ${day.toEpochDay()}, ${day.minusDays(90).toEpochDay()}, NULL, ${day.minusDays(4).toEpochDay()})",
+            "INSERT INTO resets (itemId, day) VALUES (3, ${day.minusDays(17).toEpochDay()})",
+        )
+        val db = AppDatabase.open(context)
+        val dentist = Item(3, "Dentist", "Bring the card", due = day, created = day.minusDays(90), resets = listOf(day.minusDays(17)), undone = day.minusDays(4))
+        assertEquals(listOf(dentist), runBlocking { ItemStore(db).all() })
+        db.close()
+    }
 }

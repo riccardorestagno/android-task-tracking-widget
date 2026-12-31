@@ -2,6 +2,7 @@ package com.riccardorestagno.lastdone.ui
 
 import android.content.Intent
 import android.os.Looper
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -118,7 +121,7 @@ class MainActivityTest {
             scenario.goBack()
             waitFor("Done today")
             scenario.goBack()
-            waitFor("Last done")
+            waitFor("Last time")
             scenario.onActivity { assertFalse("the list", it.isFinishing) }
         }
     }
@@ -136,13 +139,37 @@ class MainActivityTest {
             TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT+12"))
             runBlocking { store.add(Item(name = "Haircut", created = LocalDate.now(), resets = listOf(LocalDate.now()))) }
             ActivityScenario.launch<MainActivity>(MainActivity.intent(context)).use {
-                waitFor("Today")
+                waitFor("today")
                 TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
-                compose.onNodeWithText("Today").assertDoesNotExist()
+                compose.onNodeWithText("today").assertDoesNotExist()
             }
         } finally {
             TimeZone.setDefault(zone)
+        }
+    }
+
+    @Test
+    fun `the list goes by time and back, and an item that is moved stays there`() {
+        runBlocking { for ((name, due) in listOf("Haircut" to null, "Gym" to null, "Dentist" to today)) store.add(Item(name = name, due = due, created = today)) }
+        fun shown() = listOf("Haircut", "Gym", "Dentist").sortedBy { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context)).use {
+            waitFor("Haircut")
+            compose.onNodeWithText("Hold an item to move it").assertIsDisplayed()
+            compose.onNodeWithText("My order").performClick()
+            assertEquals(listOf("Dentist", "Gym", "Haircut"), shown())
+            compose.onNodeWithText("By time").performClick()
+            assertEquals(listOf("Haircut", "Gym", "Dentist"), shown())
+
+            compose.onNodeWithText("Dentist").performTouchInput {
+                down(center)
+                advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+                repeat(10) { moveBy(Offset(0f, -13.dp.toPx())) }
+                up()
+            }
+            compose.waitUntil(5_000) { stored().map { it.name } == listOf("Dentist", "Haircut", "Gym") }
+            assertEquals(listOf("Dentist", "Haircut", "Gym"), shown())
+            compose.onNodeWithText("Hold an item to move it").assertDoesNotExist()
         }
     }
 }

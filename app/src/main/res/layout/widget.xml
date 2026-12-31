@@ -18,17 +18,57 @@
         android:paddingStart="20dp"
         android:paddingEnd="8dp">
 
-        <TextView
-            android:id="@+id/title"
+        <LinearLayout
+            android:id="@+id/heading"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
-            android:maxLines="1"
-            android:minHeight="48dp"
-            tools:text="3 due" />
+            android:minHeight="60dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                tools:text="Last time" />
+
+            <TextView
+                android:id="@+id/due_count"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                tools:text="3 due" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sort"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:id="@+id/sort_icon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sort" />
+
+            <TextView
+                android:id="@+id/sort_word"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:maxLines="1"
+                tools:text="My order" />
+        </LinearLayout>
 
         <ImageView
             android:id="@+id/add"
@@ -52,7 +92,7 @@
             android:clipToPadding="false"
             android:divider="@null"
             android:dividerHeight="0dp"
-            android:paddingBottom="6dp"
+            android:paddingBottom="16dp"
             android:scrollbars="none" />
 
         <TextView

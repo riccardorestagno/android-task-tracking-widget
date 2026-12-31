@@ -189,7 +189,7 @@ fun EditScreen(
     val close = { dialog = null }
     when (dialog) {
         ItemDialog.LAST -> DayDialog(last ?: today, today.minusYears(MOST_YEARS_AGO)..today, { last = it }, close)
-        ItemDialog.DUE -> DayDialog(due ?: item?.nextDue?.takeIf { it.isAfter(today) } ?: today, today.minusYears(1)..today.plusYears(30), pickDue, close)
+        ItemDialog.DUE -> DayDialog(due ?: item?.nextDue?.takeIf { it.isAfter(today) } ?: today, today.minusYears(1)..today.plusYears(MOST_YEARS_AHEAD), pickDue, close)
         ItemDialog.DELETE -> Question("Delete ${item?.name}?", "Its history goes with it.", "Delete", onDelete, close)
         ItemDialog.DISCARD -> Question("Leave without saving?", "What you changed here will be lost.", "Leave", onBack, close)
         null -> Unit

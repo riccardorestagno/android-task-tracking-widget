@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -35,11 +36,16 @@ class MainActivity : ComponentActivity() {
     private var isVisit = false
     private var today by mutableStateOf(LocalDate.now())
 
+    /** The day on which the list was changed to go by time. Like on a widget, that lasts for the day. */
+    private var byTimeOn by mutableStateOf<LocalDate?>(null)
+    private var hasHint by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         route = savedInstanceState?.getString(ROUTE) ?: intent.route() ?: LIST
         isVisit = savedInstanceState?.getBoolean(VISIT) ?: true
+        hasHint = !getPreferences(MODE_PRIVATE).getBoolean(HAS_MOVED, false)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { keepToday() } }
         setContent {
             AppTheme {
@@ -66,6 +72,10 @@ class MainActivity : ComponentActivity() {
                             if (app.updates.mayInstall()) installUpdate()
                             else allowUpdates.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
                         },
+                        isByTime = byTimeOn == today,
+                        onSort = { byTimeOn = today.takeIf { byTimeOn != today } },
+                        onArrange = ::arrange,
+                        hasHint = hasHint,
                     )
                     SETTINGS -> SettingsScreen(items = items.orEmpty(), today = today, onBack = ::goBack)
                     // The key gives each item its own fields when the widget opens one while another is open.
@@ -83,6 +93,12 @@ class MainActivity : ComponentActivity() {
         route.startsWith(EDIT) -> route = ITEM + route.removePrefix(EDIT)
         route.startsWith(ITEM) && isVisit -> finish()
         else -> route = LIST
+    }
+
+    private fun arrange(ids: List<Long>) {
+        app.scope.launch { app.store.arrange(ids) }
+        if (hasHint) getPreferences(MODE_PRIVATE).edit { putBoolean(HAS_MOVED, true) }
+        hasHint = false
     }
 
     private fun installUpdate() {
@@ -131,6 +147,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val ROUTE = "route"
         private const val VISIT = "visit"
+        private const val HAS_MOVED = "has moved"
         private const val LIST = "list"
         private const val NEW = "new"
         private const val ITEM = "item/"

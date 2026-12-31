@@ -100,7 +100,7 @@ class ItemTest {
         val soon = item("Soon", weekly, null, 3)
         val longAgo = item("Long ago", null, null, 200)
         val lately = item("Lately", null, null, 2)
-        assertEquals(listOf(late, soon, longAgo, lately), listOf(lately, soon, longAgo, late).inOrder(today))
+        assertEquals(listOf(late, soon, longAgo, lately), listOf(lately, soon, longAgo, late).byTime(today))
     }
 
     @Test
@@ -108,8 +108,8 @@ class ItemTest {
         val first = item("First", weekly, null, 10)
         val second = item("Second", weekly, null, 8)
         val done = first.reset(today)
-        assertEquals(listOf(done, second), listOf(second, done).inOrder(today))
-        assertEquals(listOf(second, done), listOf(second, done).inOrder(today.plusDays(1)))
+        assertEquals(listOf(done, second), listOf(second, done).byTime(today))
+        assertEquals(listOf(second, done), listOf(second, done).byTime(today.plusDays(1)))
     }
 
     @Test
@@ -166,5 +166,62 @@ class ItemTest {
         val doneEarly = item(due = today.plusDays(9), daysAgo = longArrayOf(50)).reset(today)
         assertNull("done early over there", item(due = today.plusDays(9), daysAgo = longArrayOf(50)).withHistoryOf(doneEarly).due)
         assertEquals("older days change nothing", today.minusDays(1), item(due = today.minusDays(1), daysAgo = longArrayOf(1)).withHistoryOf(backup).due)
+    }
+
+    @Test
+    fun `not now makes it due later and adds nothing to the history`() {
+        val late = item(repeat = weekly, daysAgo = longArrayOf(9))
+        val later = late.putOff(today.plusDays(3))
+        assertEquals(today.plusDays(3), later.nextDue)
+        assertEquals(today.minusDays(2), later.wasDue)
+        assertEquals(late.resets, later.resets)
+        assertFalse(later.isDue(today))
+        assertTrue(later.isDue(today.plusDays(3)))
+        assertEquals("a second time it keeps the first day", today.minusDays(2), later.putOff(today.plusDays(9)).wasDue)
+    }
+
+    @Test
+    fun `what was put off can be put back as it was`() {
+        for (before in listOf(item(repeat = weekly, daysAgo = longArrayOf(9)), item(due = today), item(repeat = weekly, due = today, daysAgo = longArrayOf(2)))) {
+            assertEquals(before, before.putOff(today.plusDays(3)).putBack())
+            assertEquals(before, before.putBack())
+        }
+    }
+
+    @Test
+    fun `done after it was put off, it starts over, and undo brings both days back`() {
+        val later = item(repeat = weekly, daysAgo = longArrayOf(9)).putOff(today.plusDays(3))
+        val done = later.reset(today)
+        assertEquals(today.plusDays(7), done.nextDue)
+        assertNull(done.wasDue)
+        assertEquals(later, done.undoReset(today))
+        val next = done.reset(today.plusDays(8)).undoReset(today.plusDays(8))
+        assertNull("the time after that knows nothing of it", next.wasDue)
+        assertNull(later.withDue(today.plusDays(5)).wasDue)
+    }
+
+    @Test
+    fun `a newer reset in a backup meets what was put off here`() {
+        val later = item(repeat = weekly, daysAgo = longArrayOf(9)).putOff(today.plusDays(3))
+        val joined = later.withHistoryOf(item(repeat = weekly, daysAgo = longArrayOf(1, 9)))
+        assertEquals(today.plusDays(6), joined.nextDue)
+        assertNull(joined.wasDue)
+        assertEquals("one from before it was due doesn't", today.plusDays(3), later.withHistoryOf(item(daysAgo = longArrayOf(4, 9))).nextDue)
+    }
+
+    @Test
+    fun `putting off after an undo lets the next time clear the due date`() {
+        val later = item(due = today, daysAgo = longArrayOf(0)).undoReset(today).putOff(today.plusDays(1))
+        assertNull(later.reset(today).due)
+    }
+
+    @Test
+    fun `by time, what is due now comes first, then what usually comes up soonest`() {
+        val dueLater = item("Due in 5 days", null, today.plusDays(5))
+        val dueNow = item("Due today", null, today)
+        val usuallySoon = item("Usually in 2 days", null, null, 5, 12, 19)
+        val usuallyBefore = item("Usually 3 days ago", null, null, 10, 17, 24)
+        val never = item("Never done")
+        assertEquals(listOf(dueNow, usuallyBefore, usuallySoon, dueLater, never), listOf(never, dueLater, usuallySoon, usuallyBefore, dueNow).byTime(today))
     }
 }

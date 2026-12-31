@@ -103,4 +103,33 @@ class WidgetTapTest {
             assertNull(setting(android.R.attr.maxResizeHeight))
         }
     }
+
+    @Test
+    fun `the word on top changes the order of the widget that was tapped, and back`() {
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        val (tapped, other) = List(2) { manager.createWidget(LastDoneWidget::class.java, R.layout.widget) }
+        for (id in listOf(tapped, other)) AppWidgetHostView(context).addView(manager.getViewFor(id))
+        runBlocking {
+            app.store.add(Item(name = "Haircut", created = LocalDate.now()))
+            app.store.add(Item(name = "Dentist", due = LocalDate.now(), created = LocalDate.now()))
+        }
+        fun names(widgetId: Int) = manager.getViewFor(widgetId).findViewById<ListView>(R.id.list).let { list ->
+            (0 until list.adapter.count).map { list.adapter.getView(it, null, list).findViewById<TextView>(R.id.name).text.toString() }
+        }
+        fun word(widgetId: Int) = manager.getViewFor(widgetId).findViewById<TextView>(R.id.sort_word).text.toString()
+
+        runBlocking { app.widgets.sort(tapped) }
+        assertEquals("By time" to listOf("Dentist", "Haircut"), word(tapped) to names(tapped))
+        runBlocking { app.widgets.refresh() }
+        assertEquals("it stays after a change", listOf("Dentist", "Haircut"), names(tapped))
+        assertEquals("My order" to listOf("Haircut", "Dentist"), word(other) to names(other))
+
+        runBlocking { app.widgets.sort(tapped) }
+        assertEquals("My order" to listOf("Haircut", "Dentist"), word(tapped) to names(tapped))
+
+        manager.getViewFor(tapped).findViewById<View>(R.id.sort).performClick()
+        val sent = shadowOf(app).broadcastIntents.last()
+        assertEquals(ComponentName(context, WidgetTap.SortReceiver::class.java), sent.component)
+        assertEquals(tapped, sent.getIntExtra("widget", 0))
+    }
 }

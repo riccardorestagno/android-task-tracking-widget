@@ -10,13 +10,15 @@ import kotlinx.coroutines.flow.map
 class ItemStore(private val db: AppDatabase, private val onChange: suspend () -> Unit = {}) {
     private val dao = db.items()
 
+    /** In the order of one's own. */
     val items: Flow<List<Item>> = dao.watch().map { rows -> rows.map(ItemWithResets::toItem) }
 
+    /** In the order of one's own, as in a backup too. */
     suspend fun all(): List<Item> = dao.all().map(ItemWithResets::toItem)
 
     suspend fun get(id: Long): Item? = dao.byId(id)?.toItem()
 
-    /** Adds an item. Returns its id. */
+    /** Adds an item at the end. Returns its id. */
     suspend fun add(item: Item): Long = db.withTransaction { write(item.copy(id = 0)) }.also { onChange() }
 
     /**
@@ -32,6 +34,16 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
         onChange()
     }
 
+    /** Puts the items in this order. One that was added in the meantime stays behind them. */
+    suspend fun arrange(ids: List<Long>) {
+        db.withTransaction {
+            val here = dao.all().map { it.item.id }
+            val known = ids.filter(here.toSet()::contains)
+            (known + (here - known.toSet())).forEachIndexed { index, id -> dao.setPlace(id, index + 1) }
+        }
+        onChange()
+    }
+
     suspend fun delete(id: Long) {
         dao.delete(id)
         onChange()
@@ -39,7 +51,7 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
 
     /**
      * Adds a backup to what is here. An item that is here already keeps its settings and gains the backup's
-     * history, so importing the same file twice changes nothing.
+     * history, so importing the same file twice changes nothing. A new one goes to the end, in the backup's order.
      */
     suspend fun merge(backup: List<Item>) {
         db.withTransaction {
@@ -65,7 +77,8 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
     }
 
     private suspend fun write(item: Item): Long {
-        val added = dao.put(item.toRow())
+        val place = dao.placeOf(item.id) ?: (dao.lastPlace() + 1)
+        val added = dao.put(item.toRow(place))
         val id = if (added > 0) added else item.id
         dao.clearResets(id)
         dao.addResets(item.resets.distinct().map { ResetRow(id, it) })
@@ -73,7 +86,8 @@ class ItemStore(private val db: AppDatabase, private val onChange: suspend () ->
     }
 }
 
-private fun Item.toRow() = ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset, undone)
+private fun Item.toRow(place: Int) =
+    ItemRow(id, name, note, repeat?.count, repeat?.unit, due, created, dueBeforeReset, undone, putOffFrom, remindsWhenLong, place)
 
 private fun ItemWithResets.toItem() = Item(
     id = item.id,
@@ -85,4 +99,6 @@ private fun ItemWithResets.toItem() = Item(
     resets = resets.map { it.day }.sortedDescending(),
     dueBeforeReset = item.dueBeforeReset,
     undone = item.undone,
+    putOffFrom = item.putOffFrom,
+    remindsWhenLong = item.remindsWhenLong,
 )

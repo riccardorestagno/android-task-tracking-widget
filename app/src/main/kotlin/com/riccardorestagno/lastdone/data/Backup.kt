@@ -30,14 +30,17 @@ private data class BackupItem(
     val history: List<@Serializable(DayAsText::class) LocalDate> = emptyList(),
     /** The due date that the newest day of the history cleared, for undo. */
     @Serializable(DayAsText::class) val dueBeforeReset: LocalDate? = null,
+    @Serializable(DayAsText::class) val putOffFrom: LocalDate? = null,
+    val remindsWhenLong: Boolean = false,
 )
 
 class BackupException(message: String) : Exception(message)
 
 object Backup {
+    /** From when the app was called Last Done. It stays, so that every backup can still be read. */
     private const val APP = "last-done"
     private const val VERSION = 1
-    private const val NOT_A_BACKUP = "This isn't a Last Done backup."
+    private const val NOT_A_BACKUP = "This isn't a Last Time backup."
 
     private val json = Json {
         prettyPrint = true
@@ -46,7 +49,11 @@ object Backup {
     }
 
     fun write(items: List<Item>): String = json.encodeToString(
-        BackupFile(APP, VERSION, items.map { BackupItem(it.name, it.note, it.repeat, it.due, it.created, it.resets, it.dueBeforeReset) }),
+        BackupFile(
+            APP,
+            VERSION,
+            items.map { BackupItem(it.name, it.note, it.repeat, it.due, it.created, it.resets, it.dueBeforeReset, it.putOffFrom, it.remindsWhenLong) },
+        ),
     )
 
     /** Throws a [BackupException] whose message can be shown. */
@@ -73,6 +80,8 @@ object Backup {
             created = created ?: days.lastOrNull() ?: today,
             resets = days,
             dueBeforeReset = dueBeforeReset,
+            putOffFrom = putOffFrom,
+            remindsWhenLong = remindsWhenLong,
         )
     }
 }

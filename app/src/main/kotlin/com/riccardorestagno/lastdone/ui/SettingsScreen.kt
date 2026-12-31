@@ -117,7 +117,7 @@ private fun ReminderSection(snackbar: SnackbarHostState) {
     fun turnOnIfAllowed() {
         isAllowed = Notifications.areAllowed(context)
         if (isAllowed) save(true, time)
-        else scope.launch { snackbar.showSnackbar("Allow notifications for Last Done in the phone's settings first.") }
+        else scope.launch { snackbar.showSnackbar("Allow notifications for Last Time in the phone's settings first.") }
     }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { turnOnIfAllowed() }
@@ -174,7 +174,7 @@ private fun BackupSection(items: List<Item>, today: LocalDate, snackbar: Snackba
     SectionTitle("Backup")
     SoftText("Everything is kept on this phone. A backup file has every item with its whole history.")
     Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Button({ open { export.launch("last-done-$today.json") } }, enabled = items.isNotEmpty()) { Text("Export") }
+        Button({ open { export.launch("last-time-$today.json") } }, enabled = items.isNotEmpty()) { Text("Export") }
         // Some file apps don't know what a .json file is and would show it greyed out.
         OutlinedButton({ open { import.launch(arrayOf("*/*")) } }) { Text("Import") }
     }

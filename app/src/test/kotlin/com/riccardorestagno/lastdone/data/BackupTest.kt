@@ -17,6 +17,8 @@ class BackupTest {
             Item(name = "Water plant", note = "0.5ml/4L", repeat = Repeat(3, RepeatUnit.MONTH), created = today, resets = listOf(today, today.minusDays(9))),
             Item(name = "Call \"Mum\" ☎", due = today.plusDays(4), created = today.minusDays(1)),
             Item(name = "Dentist", due = today.plusDays(3), created = today).reset(today),
+            Item(name = "Water cactus", due = today, created = today).putOff(today.plusDays(3)),
+            Item(name = "Clean the oven", created = today, remindsWhenLong = true),
         )
         assertEquals(items, Backup.read(Backup.write(items), today))
     }

@@ -1,9 +1,11 @@
 package com.riccardorestagno.lastdone.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /** The time between two days in two units at most: "5d", "4w 4d", "3m 1w", "1y 1m". */
@@ -37,13 +39,19 @@ fun dayWords(day: LocalDate, today: LocalDate): String {
 fun weekdayWords(day: LocalDate, today: LocalDate): String =
     day.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())) + ", " + dayWords(day, today)
 
-fun Item.sinceWords(today: LocalDate): String {
-    val last = last
+/** How long ago it was, in one unit: "yesterday", "8 days ago", "3 weeks ago". A few units change late, so that 13 days are not "1 week". */
+fun Item.agoWords(today: LocalDate): String {
+    val last = last ?: return "not yet"
+    if (isDoneOn(today)) return "today"
+    val days = ChronoUnit.DAYS.between(last, today)
+    val months = Period.between(last, today).toTotalMonths()
     return when {
-        last == null -> "New"
-        isDoneOn(today) -> "Today"
-        else -> span(last, today)
-    }
+        days == 1L -> return "yesterday"
+        days < 14 -> counted(days, RepeatUnit.DAY)
+        days < 60 -> counted(days / 7, RepeatUnit.WEEK)
+        months < 24 -> counted(months.coerceAtLeast(2), RepeatUnit.MONTH)
+        else -> counted(months / 12, RepeatUnit.YEAR)
+    } + " ago"
 }
 
 /** "Last done Dec 9", or that it is done or was never done. */
@@ -56,7 +64,7 @@ fun Item.lastWords(today: LocalDate): String {
     }
 }
 
-/** When it is due, to stand after the word "Due": "Dec 26, 4d late", "today", "in 3 days", "Jan 9". Null when it is only tracked. */
+/** When it is due, to stand after the word "Due": "Dec 26, 4d late", "today", "in 3 days, put off from Dec 26". Null when it is only tracked. */
 fun Item.dueWords(today: LocalDate): String? {
     val due = nextDue ?: return null
     val days = ChronoUnit.DAYS.between(today, due)
@@ -66,16 +74,32 @@ fun Item.dueWords(today: LocalDate): String? {
         days == 1L -> "tomorrow"
         days < 7 -> "in $days days"
         else -> dayWords(due, today)
-    }
+    } + wasDue?.let { ", put off from ${dayWords(it, today)}" }.orEmpty()
+}
+
+/** "5 days longer than usual", or null when it isn't. */
+fun Item.longWords(today: LocalDate): String? = if (isLong(today)) longSpan(expected()!!, today) + " longer than usual" else null
+
+/** The days to put something off to, the nearest first, with what to call them. */
+fun laterDays(today: LocalDate): List<Pair<String, LocalDate>> {
+    val isWeekend = today.dayOfWeek >= DayOfWeek.SATURDAY
+    return listOf(
+        "Tomorrow" to today.plusDays(1),
+        (if (isWeekend) "Next weekend" else "The weekend") to today.with(TemporalAdjusters.next(DayOfWeek.SATURDAY)),
+        "Next week" to today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)),
+        "In a month" to today.plusMonths(1),
+    ).sortedBy { (_, day) -> day }.distinctBy { (_, day) -> day }
 }
 
 fun Repeat.words(): String = if (count == 1) "Every ${unit.name.lowercase()}" else "Every ${counted(count.toLong(), unit)}"
 
-/** The heading of the list: how much is due, or the app's name when nothing has a due date. */
-fun headline(items: List<Item>, today: LocalDate): String {
+const val APP_NAME = "Last time"
+
+/** How much is due, or null when nothing has a due date. */
+fun dueCount(items: List<Item>, today: LocalDate): String? {
     val due = items.count { it.isDue(today) }
     return when {
-        items.all { it.isOnlyTracked } -> "Last done"
+        items.all { it.isOnlyTracked } -> null
         due == 0 -> "None due"
         else -> "$due due"
     }
