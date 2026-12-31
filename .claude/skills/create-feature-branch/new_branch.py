@@ -1,11 +1,11 @@
-"""Creates feature/<name> from the latest origin/develop and brings the uncommitted work along.
+"""Creates feature/<name> from the latest origin/main and brings the uncommitted work along.
 
     python new_branch.py <name> --repo <checkout>
 
 Everything that could stop it is checked first, so a refusal (exit code 1) leaves the checkout as it was. The work
 moves through a stash entry found by its own commit, never by its place on top: every worktree of the repository
 shares the stash, and another session may push or pop at the same time. The new branch's upstream is its own
-origin/feature/<name>, so a plain `git push` never aims at develop. Nothing is committed or pushed.
+origin/feature/<name>, so a plain `git push` never aims at main. Nothing is committed or pushed.
 
 Any Python 3.12+, no packages, git 2.40+; on Windows as on Linux.
 """
@@ -17,8 +17,7 @@ import uuid
 from pathlib import Path
 from typing import NoReturn
 
-BASE = "develop"
-SHARED = {"develop", "main"}  # nobody's own branch: their commits aren't work that would be left behind
+BASE = "main"
 NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 LONGEST = 40
 IN_PROGRESS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
@@ -108,7 +107,7 @@ def check_checkout(repo: Checkout) -> None:
 
 
 def latest_base(repo: Checkout) -> tuple[str, list[str]]:
-    """What to start from: develop as origin has it now, or the local one when origin can't be reached."""
+    """What to start from: main as origin has it now, or the local one when origin can't be reached."""
     remote = f"refs/remotes/origin/{BASE}"
     fetched = repo.run("fetch", "origin", f"+refs/heads/{BASE}:{remote}")
     if fetched.returncode == 0:
@@ -143,7 +142,7 @@ def put_back(repo: Checkout, commit: str) -> tuple[str, bool]:
         # What was staged doesn't fit the base as it is: git touched nothing, so the work goes back unstaged
         done = repo.run("stash", "apply", commit)
         if done.returncode == 0:
-            return "What was staged came back unstaged: it didn't fit develop's version of those files.", True
+            return "What was staged came back unstaged: it didn't fit main's version of those files.", True
     if unmerged := repo.unmerged():
         return "Conflicts to resolve in:\n" + listed(unmerged), False
     return f"The work didn't come back whole:\n{said(done)}", False
@@ -181,7 +180,7 @@ def main() -> None:
     base, notes = latest_base(repo)
     was = repo.read("branch", "--show-current")
     start = was or repo.read("rev-parse", "HEAD")
-    own = repo.lines("log", "--oneline", f"{base}..HEAD") if was not in SHARED else []
+    own = repo.lines("log", "--oneline", f"{base}..HEAD") if was != BASE else []
     if own and not given.leave_commits:
         refuse(f"{start} has commits {base} doesn't, and only uncommitted work moves:\n" + listed(own)
                + "\nAsk the user whether they stay there. If so, run this again with --leave-commits.")

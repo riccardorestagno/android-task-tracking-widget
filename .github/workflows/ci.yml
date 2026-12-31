@@ -1,5 +1,5 @@
-# Checks every pull request into develop or main, and builds the app that release.yml publishes.
-# It also runs on develop itself: GitHub shares only the default branch's cache with the others, and
+# Checks every pull request into main, and builds the app that release.yml publishes.
+# It also runs on main itself: GitHub shares only the default branch's cache with the others, and
 # without it every run downloads all libraries again, until Maven Central refuses (429).
 #
 # The repository's plan may not make these checks required, so a red ✗ on a pull
@@ -8,9 +8,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [main]
   push:
-    branches: [develop]
+    branches: [main]
   workflow_call:
     inputs:
       version:

@@ -1,11 +1,15 @@
-# Merging develop into main publishes a version: a GitHub Release (v0.4.0) with the app to install.
-# A release from develop raises the minor number, a hotfix/ the patch, and a pull request
-# labelled release:major the major.
+# Publishes main as the next version: a GitHub Release (v0.4.0) with the app to install.
+# Only when someone starts it: Actions > Release > Run workflow, with the number to raise.
 name: Release
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "The number to raise: minor (0.4.0 to 0.5.0), patch (0.4.0 to 0.4.1) or major (0.4.0 to 1.0.0)"
+        type: choice
+        options: [minor, patch, major]
+        default: minor
 
 permissions:
   contents: read
@@ -15,19 +19,22 @@ concurrency: release
 jobs:
   version:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
       version: ${{ steps.next.outputs.version }}
     steps:
+      # "Run workflow" offers every branch
+      - name: Only main is released
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Start this from main, not from $GITHUB_REF_NAME. Nothing is published."
+          exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # every tag, to find the latest version
       - name: Work out the version
         id: next
         env:
-          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
         run: |
           latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
           # Running an old release again would publish its old code as the newest version
@@ -37,14 +44,12 @@ jobs:
           fi
           IFS=. read -r major minor patch <<< "${latest:-v0.0.0}"
           major=${major#v}
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0] // {}')
-          if jq -e 'any(.labels[]?; .name == "release:major")' <<< "$pr" > /dev/null; then
-            version="$((major + 1)).0.0"
-          elif [ "$(jq -r '.head.ref // ""' <<< "$pr")" = develop ]; then
-            version="$major.$((minor + 1)).0"
-          else
-            version="$major.$minor.$((patch + 1))"
-          fi
+          case "$BUMP" in
+            major) version="$((major + 1)).0.0" ;;
+            minor) version="$major.$((minor + 1)).0" ;;
+            patch) version="$major.$minor.$((patch + 1))" ;;
+            *) echo "::error::Raise major, minor or patch, not '$BUMP'."; exit 1 ;;
+          esac
           echo "${latest:-no version yet} -> v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 

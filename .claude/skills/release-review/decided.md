@@ -20,5 +20,4 @@ From the review of `906f49a` (2026-12-30):
 - **Picking a huge file to import stops the app** (`readBytes` in `importFrom`). Refuse one over some MB.
 - **Two widgets can swap looks after a move to a new phone** (`LookStore.move` runs once per kind of widget; ids 5 to 6 and 6 to 7). Only the looks.
 - **`versionCode` runs out after 99 minor versions**: 0.100.0 and 1.0.0 are both 10000. The formula can change any time as long as the numbers rise.
-- **GitHub may refuse to publish a hotfix while the workflow files on `main` and `develop` differ** (suspected). The first hotfix tells.
 - **The notification stays after everything on it is done.** Cancel it in `ItemStore`'s `onChange` when nothing is due.
