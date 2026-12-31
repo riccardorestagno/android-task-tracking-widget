@@ -416,4 +416,24 @@ class ScreensTest {
         compose.runOnUiThread { actions.first().action() }
         assertEquals(listOf(2L, 1L, 3L), arranged()!!.take(3))
     }
+
+    @Test
+    fun `a second finger on another item changes nothing about the one that is held`() {
+        val arranged = longList()
+        val other = compose.onNodeWithText("Item 8").fetchSemanticsNode().boundsInRoot.center
+        hold("Item 1")
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, 130.dp.toPx())) }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput {
+            down(1, other)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(5) { moveBy(1, Offset(0f, 30.dp.toPx())) }
+        }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { up(1) }
+        compose.waitForIdle()
+        assertEquals(listOf(2L, 3L, 1L) + (4L..30L), arranged())
+    }
 }
