@@ -268,6 +268,7 @@ class ScreensTest {
         compose.setContent { AppTheme { SettingsScreen(listOf(plant), today, onBack = {}) } }
         picture("settings")
         for (text in listOf("Add a full page", "Tell me what's due", "Export", "Import")) compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithText("One notification a day, only when there is something to do again").assertIsDisplayed()
     }
 
     @Test

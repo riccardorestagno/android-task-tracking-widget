@@ -133,7 +133,7 @@ private fun ReminderSection(snackbar: SnackbarHostState) {
                 else -> turnOnIfAllowed()
             }
         },
-        about = if (isOn && !isAllowed) "Notifications are blocked in the phone's settings" else "One notification a day, only when something is due",
+        about = if (isOn && !isAllowed) "Notifications are blocked in the phone's settings" else "One notification a day, only when there is something to do again",
     )
     if (isOn && isAllowed) LinkLine("Time", time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))) { isPicking = true }
 
