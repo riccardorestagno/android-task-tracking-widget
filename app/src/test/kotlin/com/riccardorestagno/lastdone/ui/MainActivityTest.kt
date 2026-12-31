@@ -172,4 +172,19 @@ class MainActivityTest {
             compose.onNodeWithText("Hold an item to move it").assertDoesNotExist()
         }
     }
+
+    @Test
+    fun `the list still goes by time after the phone is turned`() {
+        runBlocking { for (name in listOf("Haircut", "Gym")) store.add(Item(name = name, created = today)) }
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(context)).use { scenario ->
+            waitFor("My order")
+            compose.onNodeWithText("My order").performClick()
+            scenario.recreate()
+            waitFor("Haircut")
+            compose.onNodeWithText("By time").performClick()
+            scenario.recreate()
+            waitFor("Haircut")
+            compose.onNodeWithText("My order").assertIsDisplayed()
+        }
+    }
 }

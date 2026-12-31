@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         route = savedInstanceState?.getString(ROUTE) ?: intent.route() ?: LIST
         isVisit = savedInstanceState?.getBoolean(VISIT) ?: true
+        byTimeOn = savedInstanceState?.getString(BY_TIME_ON)?.let(LocalDate::parse)
         hasHint = !getPreferences(MODE_PRIVATE).getBoolean(HAS_MOVED, false)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { keepToday() } }
         setContent {
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(ROUTE, route)
         outState.putBoolean(VISIT, isVisit)
+        outState.putString(BY_TIME_ON, byTimeOn?.toString())
     }
 
     private fun Intent.route(): String? = data?.schemeSpecificPart
@@ -147,6 +149,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val ROUTE = "route"
         private const val VISIT = "visit"
+        private const val BY_TIME_ON = "by time on"
         private const val HAS_MOVED = "has moved"
         private const val LIST = "list"
         private const val NEW = "new"
