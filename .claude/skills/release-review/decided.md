@@ -2,7 +2,7 @@
 
 Report one of these only if something new changes the decision, and say what.
 
-- **The widget lists at most 100 items.** Everything in it goes to the launcher in one message, which Android limits to about 1 MB: 150 long rows took 572 KB on Android 12. The app itself lists them all.
+- **The widget lists at most 100 items.** Everything in it goes to the launcher in one message, which Android limits to about 1 MB: 150 long rows took 572 KB on Android 12. The app itself lists them all. They are the first 100 in the order that the widget goes by, so with more than that an item that is due can be missing from one that goes by "My order". Nobody here gets near 100.
 - **The release isn't minified.** It makes the app about 26 MB, and nothing in it is stripped or renamed that only a phone would show to be missing.
 - **The widget is made of XML layouts, not Compose.** Launchers draw only a few kinds of views.
 - **The reminder can come up to an hour late.** An exact alarm needs a permission that people have to grant by hand, and nothing here is due to the minute.
