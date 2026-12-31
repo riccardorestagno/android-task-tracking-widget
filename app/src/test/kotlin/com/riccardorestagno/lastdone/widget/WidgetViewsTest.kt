@@ -281,6 +281,8 @@ class WidgetViewsTest {
         fun line(name: String) = rows.single { it.words(R.id.name) == name }.findViewById<ProgressBar>(R.id.line)
         assertEquals(listOf(100, 25, 0, 0), listOf("Water plant", "Water cactus", "Go to the gym", "Haircut").map { line(it).progress })
         assertEquals(WidgetLook().accent, line("Water plant").progressTintList!!.defaultColor)
+        val tomorrow = item(9, "Dentist", Repeat(1, RepeatUnit.YEAR), 364)
+        assertEquals("a year is not full on its last day", 99, show(items = listOf(tomorrow)).rows().single().findViewById<ProgressBar>(R.id.line).progress)
     }
 
     /** The title says what the widget is for, so it is whole where there is room for it at all. */

@@ -27,7 +27,6 @@ import com.riccardorestagno.lastdone.domain.usualDays
 import com.riccardorestagno.lastdone.domain.usualRepeat
 import com.riccardorestagno.lastdone.domain.words
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 /** The room that a widget has, in dp. */
 data class WidgetSize(val width: Int, val height: Int)
@@ -116,8 +115,8 @@ class WidgetViews(private val context: Context, private val look: WidgetLook, si
             setViewVisibility(id, if (isShown) View.VISIBLE else View.GONE)
         }
 
-        // Full when it is time to do it again. Without a due date or a rhythm it is only a line between the items.
-        setProgressBar(R.id.line, 100, ((passed ?: 0f) * 100).roundToInt(), false)
+        // Full when it is time to do it again, and not on the day before. Without a due date or a rhythm it is only a line between the items.
+        setProgressBar(R.id.line, 100, ((passed ?: 0f) * 100).toInt(), false)
         val fill = if (item.isDue(today)) colors.accent else if (passed == 1f) colors.text else colors.fill
         setColorStateList(R.id.line, "setProgressTintList", ColorStateList.valueOf(fill))
         setColorStateList(R.id.line, "setProgressBackgroundTintList", ColorStateList.valueOf(colors.line))
