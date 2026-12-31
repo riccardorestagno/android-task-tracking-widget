@@ -39,13 +39,19 @@ fun dayWords(day: LocalDate, today: LocalDate): String {
 fun weekdayWords(day: LocalDate, today: LocalDate): String =
     day.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())) + ", " + dayWords(day, today)
 
-fun Item.sinceWords(today: LocalDate): String {
-    val last = last
+/** How long ago it was, in one unit: "yesterday", "8 days ago", "3 weeks ago". A few units change late, so that 13 days are not "1 week". */
+fun Item.agoWords(today: LocalDate): String {
+    val last = last ?: return "not yet"
+    if (isDoneOn(today)) return "today"
+    val days = ChronoUnit.DAYS.between(last, today)
+    val months = Period.between(last, today).toTotalMonths()
     return when {
-        last == null -> "New"
-        isDoneOn(today) -> "Today"
-        else -> span(last, today)
-    }
+        days == 1L -> return "yesterday"
+        days < 14 -> counted(days, RepeatUnit.DAY)
+        days < 60 -> counted(days / 7, RepeatUnit.WEEK)
+        months < 24 -> counted(months.coerceAtLeast(2), RepeatUnit.MONTH)
+        else -> counted(months / 12, RepeatUnit.YEAR)
+    } + " ago"
 }
 
 /** "Last done Dec 9", or that it is done or was never done. */
@@ -87,11 +93,13 @@ fun laterDays(today: LocalDate): List<Pair<String, LocalDate>> {
 
 fun Repeat.words(): String = if (count == 1) "Every ${unit.name.lowercase()}" else "Every ${counted(count.toLong(), unit)}"
 
-/** The heading of the list: how much is due, or the app's name when nothing has a due date. */
-fun headline(items: List<Item>, today: LocalDate): String {
+const val APP_NAME = "Last time"
+
+/** How much is due, or null when nothing has a due date. */
+fun dueCount(items: List<Item>, today: LocalDate): String? {
     val due = items.count { it.isDue(today) }
     return when {
-        items.all { it.isOnlyTracked } -> "Last done"
+        items.all { it.isOnlyTracked } -> null
         due == 0 -> "None due"
         else -> "$due due"
     }

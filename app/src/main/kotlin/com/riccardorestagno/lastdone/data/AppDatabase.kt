@@ -35,6 +35,8 @@ data class ItemRow(
     val undone: LocalDate?,
     val putOffFrom: LocalDate?,
     @ColumnInfo(defaultValue = "0") val remindsWhenLong: Boolean,
+    /** Where it stands in the order of one's own. Items from before there was one all have 0 and go by their id. */
+    @ColumnInfo(defaultValue = "0") val place: Int,
 )
 
 /** One day on which an item was done. Together these are its history. */
@@ -53,16 +55,25 @@ data class ItemWithResets(
 @Dao
 interface ItemDao {
     @Transaction
-    @Query("SELECT * FROM items")
+    @Query("SELECT * FROM items ORDER BY place, id")
     fun watch(): Flow<List<ItemWithResets>>
 
     @Transaction
-    @Query("SELECT * FROM items ORDER BY id")
+    @Query("SELECT * FROM items ORDER BY place, id")
     suspend fun all(): List<ItemWithResets>
 
     @Transaction
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun byId(id: Long): ItemWithResets?
+
+    @Query("SELECT place FROM items WHERE id = :id")
+    suspend fun placeOf(id: Long): Int?
+
+    @Query("SELECT COALESCE(MAX(place), 0) FROM items")
+    suspend fun lastPlace(): Int
+
+    @Query("UPDATE items SET place = :place WHERE id = :id")
+    suspend fun setPlace(id: Long, place: Int)
 
     /** The new row's id, or -1 when a row with this id was there and is now changed. */
     @Upsert

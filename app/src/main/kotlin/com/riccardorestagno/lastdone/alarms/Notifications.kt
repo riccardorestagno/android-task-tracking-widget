@@ -7,8 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import com.riccardorestagno.lastdone.R
 import com.riccardorestagno.lastdone.domain.Item
+import com.riccardorestagno.lastdone.domain.byTime
 import com.riccardorestagno.lastdone.domain.dueWords
-import com.riccardorestagno.lastdone.domain.inOrder
 import com.riccardorestagno.lastdone.domain.isToRemind
 import com.riccardorestagno.lastdone.domain.longWords
 import com.riccardorestagno.lastdone.ui.MainActivity
@@ -25,7 +25,7 @@ object Notifications {
 
     /** One notification for everything that is due, and for what takes longer than usual if its page says so, or none. */
     fun showDue(context: Context, items: List<Item>, today: LocalDate) {
-        val due = items.filter { it.isToRemind(today) }.inOrder(today)
+        val due = items.filter { it.isToRemind(today) }.byTime(today)
         val manager = context.getSystemService(NotificationManager::class.java)
         if (due.isEmpty()) return manager.cancel(ID)
 

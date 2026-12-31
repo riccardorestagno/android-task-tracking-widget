@@ -59,9 +59,9 @@ class WordsTest {
         val item = Item(name = "Haircut", created = today)
         assertNull(item.dueWords(today))
         assertEquals("Not done yet", item.lastWords(today))
-        assertEquals("New", item.sinceWords(today))
+        assertEquals("not yet", item.agoWords(today))
         assertEquals("Done today", item.reset(today).lastWords(today))
-        assertEquals("Today", item.reset(today).sinceWords(today))
+        assertEquals("today", item.reset(today).agoWords(today))
         assertEquals("Last done Dec 9", item.withReset(LocalDate.of(2026, 12, 9)).lastWords(today))
     }
 
@@ -72,13 +72,19 @@ class WordsTest {
     }
 
     @Test
+    fun `it says how long ago in one unit`() {
+        val words = mapOf(1 to "yesterday", 2 to "2 days ago", 13 to "13 days ago", 14 to "2 weeks ago", 59 to "8 weeks ago", 60 to "2 months ago", 100 to "3 months ago", 400 to "13 months ago", 730 to "2 years ago", 1200 to "3 years ago")
+        for ((days, said) in words) assertEquals("$days days", said, Item(name = "Haircut", created = today, resets = listOf(today.minusDays(days.toLong()))).agoWords(today))
+    }
+
+    @Test
     fun `the heading counts what is due`() {
         val tracked = Item(name = "Haircut", created = today)
         val due = Item(name = "Dentist", due = today, created = today)
-        assertEquals("Last done", headline(emptyList(), today))
-        assertEquals("Last done", headline(listOf(tracked), today))
-        assertEquals("1 due", headline(listOf(tracked, due), today))
-        assertEquals("None due", headline(listOf(tracked, due.copy(due = today.plusDays(1))), today))
+        assertNull(dueCount(emptyList(), today))
+        assertNull(dueCount(listOf(tracked), today))
+        assertEquals("1 due", dueCount(listOf(tracked, due), today))
+        assertEquals("None due", dueCount(listOf(tracked, due.copy(due = today.plusDays(1))), today))
     }
 
     @Test

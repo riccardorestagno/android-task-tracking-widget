@@ -67,7 +67,7 @@ jobs:
         with:
           name: app
           path: app
-      # The app looks for updates under this tag and file name (Updates.kt)
+      # The app looks for updates under this tag and file name (Updates.kt), so the name from when it was called Last Done stays
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

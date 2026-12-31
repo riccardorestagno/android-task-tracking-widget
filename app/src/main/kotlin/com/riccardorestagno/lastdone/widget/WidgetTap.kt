@@ -35,6 +35,14 @@ object WidgetTap {
     /** Shows an item's details in a widget, or with null none. */
     fun details(widgetId: Int, itemId: Long?): Intent = Intent().putExtra(WIDGET, widgetId).putExtra(ITEM, itemId ?: 0L)
 
+    /** Changes a widget between the order of one's own and by time. */
+    fun sort(context: Context, widgetId: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        widgetId,
+        Intent(context, SortReceiver::class.java).putExtra(WIDGET, widgetId).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     fun handle(context: Context, intent: Intent) {
         when {
             // A receiver keeps the process alive until the widget is drawn. An activity that ends at once does not.
@@ -48,6 +56,12 @@ object WidgetTap {
     class DetailsReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = runInBackground(context) {
             context.app.widgets.open(intent.getIntExtra(WIDGET, 0), intent.getLongExtra(ITEM, 0).takeIf { it != 0L })
+        }
+    }
+
+    class SortReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = runInBackground(context) {
+            context.app.widgets.sort(intent.getIntExtra(WIDGET, 0))
         }
     }
 }

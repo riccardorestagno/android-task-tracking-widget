@@ -275,7 +275,7 @@ class Updates(private val context: Context, private val site: String = RELEASES)
     }
 
     private companion object {
-        /** release.yml puts each version here as v1.4.2, with the file last-done-1.4.2.apk. */
+        /** release.yml puts each version here as v1.4.2, with the file last-done-1.4.2.apk. That name stays: installed versions look for it. */
         const val RELEASES = "https://github.com/riccardorestagno/android-task-tracking-widget/releases"
         val TEST_BUILD = Version(0, 0, 0)
         const val MOST_REDIRECTS = 5

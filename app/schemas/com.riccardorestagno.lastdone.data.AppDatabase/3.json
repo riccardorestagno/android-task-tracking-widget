@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "dcb712d6017da92af1485540d7ba2b70",
+    "identityHash": "be79b87a8869c5ba9f9cbdeca8bffd85",
     "entities": [
       {
         "tableName": "items",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `note` TEXT NOT NULL, `repeatCount` INTEGER, `repeatUnit` TEXT, `due` INTEGER, `created` INTEGER NOT NULL, `dueBeforeReset` INTEGER, `undone` INTEGER, `putOffFrom` INTEGER, `remindsWhenLong` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `note` TEXT NOT NULL, `repeatCount` INTEGER, `repeatUnit` TEXT, `due` INTEGER, `created` INTEGER NOT NULL, `dueBeforeReset` INTEGER, `undone` INTEGER, `putOffFrom` INTEGER, `remindsWhenLong` INTEGER NOT NULL DEFAULT 0, `place` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -68,6 +68,13 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
+          },
+          {
+            "fieldPath": "place",
+            "columnName": "place",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -118,7 +125,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dcb712d6017da92af1485540d7ba2b70')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'be79b87a8869c5ba9f9cbdeca8bffd85')"
     ]
   }
 }

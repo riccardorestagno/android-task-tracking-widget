@@ -138,4 +138,37 @@ class ItemStoreTest {
         val id = store.add(later)
         assertEquals(later.copy(id = id), store.get(id))
     }
+
+    private fun names() = runBlocking { store.all().map { it.name } }
+
+    @Test
+    fun `items keep the order that they were put in, and a new one goes to the end`() = runBlocking {
+        val (gym, plant, hair) = listOf("Gym", "Water plant", "Haircut").map { store.add(Item(name = it, created = today)) }
+        store.arrange(listOf(hair, gym, plant))
+        assertEquals(listOf("Haircut", "Gym", "Water plant"), names())
+        store.change(gym) { it.reset(today) }
+        store.add(Item(name = "Dentist", created = today))
+        assertEquals(listOf("Haircut", "Gym", "Water plant", "Dentist"), names())
+        assertEquals("the screens see the same", names(), store.items.first().map { it.name })
+    }
+
+    @Test
+    fun `an order from before something was added or deleted still works`() = runBlocking {
+        val (gym, plant, hair) = listOf("Gym", "Water plant", "Haircut").map { store.add(Item(name = it, created = today)) }
+        store.delete(plant)
+        store.arrange(listOf(plant, hair))
+        assertEquals(listOf("Haircut", "Gym"), names())
+        assertEquals(2, store.all().size)
+        assertEquals(gym, store.all().last().id)
+    }
+
+    @Test
+    fun `a backup has the order too`() = runBlocking {
+        val ids = listOf("Gym", "Water plant", "Haircut").map { store.add(Item(name = it, created = today)) }
+        store.arrange(ids.reversed())
+        val backup = Backup.read(Backup.write(store.all()), today)
+        ids.forEach { store.delete(it) }
+        store.merge(backup)
+        assertEquals(listOf("Haircut", "Water plant", "Gym"), names())
+    }
 }

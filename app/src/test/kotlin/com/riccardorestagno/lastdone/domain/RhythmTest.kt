@@ -64,4 +64,15 @@ class RhythmTest {
         val words = mapOf(1 to "Every day", 7 to "Every 7 days", 13 to "Every 13 days", 14 to "Every 2 weeks", 28 to "Every 4 weeks", 59 to "Every 8 weeks", 60 to "Every 2 months", 91 to "Every 3 months", 365 to "Every 12 months", 731 to "Every 2 years")
         for ((days, said) in words) assertEquals("$days days", said, usualRepeat(days).words())
     }
+
+    @Test
+    fun `the line of an item fills up until it is time again`() {
+        assertEquals("by what is usual", 0.5f, item(5, 15, 25).passed(today)!!, 0f)
+        assertEquals(1f, item(30, 40, 50).passed(today)!!, 0f)
+        assertEquals("by its repeat", 0.25f, item(7).copy(repeat = Repeat(4, RepeatUnit.WEEK)).passed(today)!!, 0f)
+        assertEquals("by its due date", 0.5f, item(4).withDue(today.plusDays(4)).passed(today)!!, 0f)
+        assertEquals("done today", 0f, item(0, 10, 20).passed(today)!!, 0f)
+        assertEquals("never done and due since it was added", 1f, item().copy(repeat = Repeat(1, RepeatUnit.WEEK)).passed(today)!!, 0f)
+        assertNull("nothing to go by", item(5).passed(today))
+    }
 }

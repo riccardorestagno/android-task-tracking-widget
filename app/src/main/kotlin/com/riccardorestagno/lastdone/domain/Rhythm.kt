@@ -29,6 +29,18 @@ fun Item.isLong(today: LocalDate): Boolean {
     return isOnlyTracked && !isDoneOn(today) && today.isAfter(expected()!!.plusDays((usual + 9) / 10L))
 }
 
+/**
+ * How much of the time until it comes up again has passed, from 0 to 1: up to its due date, or else as long as it
+ * usually takes. Null when there is nothing to go by.
+ */
+fun Item.passed(today: LocalDate): Float? {
+    val next = nextDue ?: expected() ?: return null
+    if (isDoneOn(today)) return 0f
+    val start = last ?: created
+    val whole = ChronoUnit.DAYS.between(start, next)
+    return if (whole <= 0) 1f else (ChronoUnit.DAYS.between(start, today) / whole.toFloat()).coerceIn(0f, 1f)
+}
+
 /** Whether the daily reminder names it. */
 fun Item.isToRemind(today: LocalDate): Boolean = isDue(today) || (remindsWhenLong && isLong(today))
 

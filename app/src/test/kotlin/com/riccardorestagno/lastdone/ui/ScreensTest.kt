@@ -5,11 +5,14 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,6 +24,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.riccardorestagno.lastdone.alarms.ReminderStore
 import com.riccardorestagno.lastdone.context
@@ -351,5 +356,64 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Done Nov 27, Dec 13, Dec 27; due Jan 10").assertIsDisplayed()
         compose.onNodeWithText("Remind me when it runs long").assertDoesNotExist()
         picture("item-rhythm-due")
+    }
+
+    private val many = (1L..30L).map { Item(it, "Item $it", created = today, resets = listOf(today.minusDays(it))) }
+
+    private fun longList(): () -> List<Long>? {
+        var arranged: List<Long>? = null
+        compose.setContent { AppTheme { ListScreen(many, today, {}, {}, {}, onArrange = { arranged = it }, hasHint = true) } }
+        return { arranged }
+    }
+
+    private fun hold(text: String) = compose.onNodeWithText(text).performTouchInput {
+        down(center)
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        moveBy(Offset(0f, 1f))
+    }
+
+    @Test
+    fun `a held item moves with the finger, and past the end the list goes along`() {
+        val arranged = longList()
+        hold("Item 1")
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, 130.dp.toPx())) }
+        compose.waitForIdle()
+        picture("list-held")
+        assertNull("only when it is let go", arranged())
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf(2L, 3L, 1L, 4L), arranged()!!.take(4))
+
+        hold("Item 4")
+        compose.onRoot().performTouchInput { moveTo(Offset(center.x, height - 1f)) }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals("the list went to its end ${arranged()}", 4L, arranged()!!.last())
+        assertEquals("nothing is lost", many.map { it.id }.toSet(), arranged()!!.toSet())
+    }
+
+    @Test
+    fun `the first item in view can be passed, and the list stays`() {
+        val arranged = longList()
+        hold("Item 3")
+        for (step in 1..4) compose.onRoot().performTouchInput { moveBy(Offset(0f, -40.dp.toPx())) }
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf(3L, 1L, 2L, 4L), arranged()!!.take(4))
+        compose.onNodeWithText("Item 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item can be moved without dragging, and holding it alone does nothing`() {
+        val arranged = longList()
+        hold("Item 2")
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertNull(arranged())
+        val actions = compose.onNode(hasText("Item 2") and hasClickAction()).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move up", "Move down"), actions.map { it.label })
+        compose.runOnUiThread { actions.first().action() }
+        assertEquals(listOf(2L, 1L, 3L), arranged()!!.take(3))
     }
 }

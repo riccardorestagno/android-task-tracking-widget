@@ -100,7 +100,7 @@ class ItemTest {
         val soon = item("Soon", weekly, null, 3)
         val longAgo = item("Long ago", null, null, 200)
         val lately = item("Lately", null, null, 2)
-        assertEquals(listOf(late, soon, longAgo, lately), listOf(lately, soon, longAgo, late).inOrder(today))
+        assertEquals(listOf(late, soon, longAgo, lately), listOf(lately, soon, longAgo, late).byTime(today))
     }
 
     @Test
@@ -108,8 +108,8 @@ class ItemTest {
         val first = item("First", weekly, null, 10)
         val second = item("Second", weekly, null, 8)
         val done = first.reset(today)
-        assertEquals(listOf(done, second), listOf(second, done).inOrder(today))
-        assertEquals(listOf(second, done), listOf(second, done).inOrder(today.plusDays(1)))
+        assertEquals(listOf(done, second), listOf(second, done).byTime(today))
+        assertEquals(listOf(second, done), listOf(second, done).byTime(today.plusDays(1)))
     }
 
     @Test
@@ -213,5 +213,15 @@ class ItemTest {
     fun `putting off after an undo lets the next time clear the due date`() {
         val later = item(due = today, daysAgo = longArrayOf(0)).undoReset(today).putOff(today.plusDays(1))
         assertNull(later.reset(today).due)
+    }
+
+    @Test
+    fun `by time, what is due now comes first, then what usually comes up soonest`() {
+        val dueLater = item("Due in 5 days", null, today.plusDays(5))
+        val dueNow = item("Due today", null, today)
+        val usuallySoon = item("Usually in 2 days", null, null, 5, 12, 19)
+        val usuallyBefore = item("Usually 3 days ago", null, null, 10, 17, 24)
+        val never = item("Never done")
+        assertEquals(listOf(dueNow, usuallyBefore, usuallySoon, dueLater, never), listOf(never, dueLater, usuallySoon, usuallyBefore, dueNow).byTime(today))
     }
 }

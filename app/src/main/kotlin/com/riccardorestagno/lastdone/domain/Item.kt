@@ -101,13 +101,15 @@ data class Item(
 }
 
 /**
- * What is due soonest comes first, then what is only tracked, the longest ago first.
+ * What is due now comes first, then what comes up soonest: by its due date, or else by when it usually is done again.
+ * Last is what has neither, the longest ago first. A list is in the order of one's own without this.
  * An item reset today keeps its place until tomorrow, so that it is easy to find again, to undo it.
  */
-fun List<Item>.inOrder(today: LocalDate): List<Item> =
+fun List<Item>.byTime(today: LocalDate): List<Item> =
     map { it to it.undoReset(today) }
         .sortedWith(
-            compareBy<Pair<Item, Item>> { (_, before) -> before.nextDue ?: LocalDate.MAX }
+            compareBy<Pair<Item, Item>> { (_, before) -> !before.isDue(today) }
+                .thenBy { (_, before) -> before.nextDue ?: before.expected() ?: LocalDate.MAX }
                 .thenBy { (_, before) -> before.last ?: LocalDate.MIN }
                 .thenBy { (item, _) -> item.name.lowercase() },
         )

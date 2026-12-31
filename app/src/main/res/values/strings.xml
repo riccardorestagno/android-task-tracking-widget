@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Last Done</string>
+    <string name="app_name">Last Time</string>
     <string name="add">Add an item</string>
     <string name="widget_look">Widget look</string>
-    <string name="widget_resizable">Last Done</string>
+    <string name="widget_resizable">Last Time</string>
     <string name="widget_resizable_about">The last time you did things. Resize it up to the whole page.</string>
-    <string name="widget_full_page">Last Done, full page</string>
+    <string name="widget_full_page">Last Time, full page</string>
     <string name="widget_full_page_about">The same list on a whole Home screen page.</string>
     <string name="loading">Loading</string>
 </resources>

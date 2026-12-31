@@ -8,19 +8,13 @@
     android:orientation="vertical"
     android:paddingHorizontal="20dp">
 
-    <ImageView
-        android:id="@+id/line"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:minHeight="58dp"
         android:orientation="horizontal"
-        android:paddingVertical="8dp">
+        android:paddingVertical="10dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -37,20 +31,20 @@
                 tools:text="Water plant" />
 
             <TextView
-                android:id="@+id/since_below"
+                android:id="@+id/ago_below"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                tools:text="1w 1d" />
+                tools:text="8 days ago" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/since"
+            android:id="@+id/ago"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:maxLines="1"
-            tools:text="1w 1d" />
+            tools:text="8 days ago" />
     </LinearLayout>
 
     <LinearLayout
@@ -93,4 +87,15 @@
             android:layout_marginStart="12dp"
             tools:text="Open" />
     </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/line"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:importantForAccessibility="no"
+        android:maxHeight="3dp"
+        android:minHeight="3dp"
+        android:progressDrawable="@drawable/line"
+        tools:progress="60" />
 </LinearLayout>

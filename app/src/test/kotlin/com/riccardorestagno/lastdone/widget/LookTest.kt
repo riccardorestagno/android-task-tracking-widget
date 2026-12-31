@@ -6,7 +6,9 @@ import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.riccardorestagno.lastdone.context
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,5 +83,20 @@ class LookTest {
     fun `a look that still has bars and details keeps the rest`() {
         context.getSharedPreferences("widget-looks", Context.MODE_PRIVATE).edit { putString("1", """{"opacity":40,"corners":8,"hasBars":true,"hasDetails":false}""") }
         assertEquals("written by 0.1.0", WidgetLook(opacity = 40, corners = 8), looks[1])
+    }
+
+    @Test
+    fun `a widget goes by time for the day on which it was tapped`() {
+        val today = LocalDate.of(2026, 12, 30)
+        looks.setByTime(1, true, today)
+        assertTrue(looks.isByTime(1, today))
+        assertFalse("another widget", looks.isByTime(2, today))
+        assertFalse("the next day", looks.isByTime(1, today.plusDays(1)))
+        looks.setByTime(1, false, today)
+        assertFalse(looks.isByTime(1, today))
+
+        looks.setByTime(1, true, today)
+        looks.remove(intArrayOf(1))
+        assertFalse(looks.isByTime(1, today))
     }
 }

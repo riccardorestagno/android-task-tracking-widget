@@ -37,9 +37,10 @@ private data class BackupItem(
 class BackupException(message: String) : Exception(message)
 
 object Backup {
+    /** From when the app was called Last Done. It stays, so that every backup can still be read. */
     private const val APP = "last-done"
     private const val VERSION = 1
-    private const val NOT_A_BACKUP = "This isn't a Last Done backup."
+    private const val NOT_A_BACKUP = "This isn't a Last Time backup."
 
     private val json = Json {
         prettyPrint = true

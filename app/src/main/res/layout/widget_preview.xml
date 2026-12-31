@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the launcher's widget picker shows, with made-up items. A launcher refuses a plain View, so the lines are pictures. -->
+<!-- What the launcher's widget picker shows, with made-up items. A launcher refuses a plain View. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
@@ -15,21 +15,22 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:text="1 due"
+        android:text="Last time"
         android:textColor="@color/graphite_text"
         android:textSize="17sp" />
 
-    <ImageView
+    <TextView
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:background="#28EDEEEE"
-        android:importantForAccessibility="no" />
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="1 due"
+        android:textColor="#F0A08A"
+        android:textSize="14sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <TextView
@@ -45,22 +46,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="1w 1d"
+            android:text="8 days ago"
             android:textColor="#F0A08A"
             android:textSize="15sp" />
     </LinearLayout>
 
-    <ImageView
+    <ProgressBar
+        style="@android:style/Widget.ProgressBar.Horizontal"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:background="#28EDEEEE"
-        android:importantForAccessibility="no" />
+        android:layout_height="3dp"
+        android:layout_marginTop="10dp"
+        android:importantForAccessibility="no"
+        android:maxHeight="3dp"
+        android:minHeight="3dp"
+        android:progress="100"
+        android:progressBackgroundTint="#28EDEEEE"
+        android:progressDrawable="@drawable/line"
+        android:progressTint="#F0A08A" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <TextView
@@ -76,22 +83,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="3w"
+            android:text="3 weeks ago"
             android:textColor="#C8EDEEEE"
             android:textSize="15sp" />
     </LinearLayout>
 
-    <ImageView
+    <ProgressBar
+        style="@android:style/Widget.ProgressBar.Horizontal"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:background="#28EDEEEE"
-        android:importantForAccessibility="no" />
+        android:layout_height="3dp"
+        android:layout_marginTop="10dp"
+        android:importantForAccessibility="no"
+        android:maxHeight="3dp"
+        android:minHeight="3dp"
+        android:progress="60"
+        android:progressBackgroundTint="#28EDEEEE"
+        android:progressDrawable="@drawable/line"
+        android:progressTint="#90EDEEEE" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <TextView
@@ -107,8 +120,21 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="2w 3d"
+            android:text="2 weeks ago"
             android:textColor="#C8EDEEEE"
             android:textSize="15sp" />
     </LinearLayout>
+
+    <ProgressBar
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_marginTop="10dp"
+        android:importantForAccessibility="no"
+        android:maxHeight="3dp"
+        android:minHeight="3dp"
+        android:progress="85"
+        android:progressBackgroundTint="#28EDEEEE"
+        android:progressDrawable="@drawable/line"
+        android:progressTint="#90EDEEEE" />
 </LinearLayout>
